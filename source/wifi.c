@@ -15,11 +15,12 @@ static void web_progress(int pct, void *u)
 {
     (void)u;
     Surf *s = &g_bot;
-    gfx_blend(s, 0, 0, GW, GH, HEXC(0x000000), 8);
-    ui_window(s, 28, 64, 200, 58, "Making it on the DS");
-    gfx_text_fit(s, F_SMALL, 38, 84, 180, s_webWhat, C_TEXT);
-    gfx_fill(s, 38, 98, 180, 8, HEXC(0x161B1D));
-    if (pct >= 0) gfx_fill(s, 38, 98, (pct > 100 ? 100 : pct) * 180 / 100, 8, C_ACCENT);
+    int x = (s->w - 200) / 2, y = SY(64);
+    gfx_blend(s, 0, 0, s->w, GH, HEXC(0x000000), 8);
+    ui_window(s, x, y, 200, 58, "Making it on the DS");
+    gfx_text_fit(s, F_SMALL, x + 10, y + 20, 180, s_webWhat, C_TEXT);
+    gfx_fill(s, x + 10, y + 34, 180, 8, HEXC(0x161B1D));
+    if (pct >= 0) gfx_fill(s, x + 10, y + 34, (pct > 100 ? 100 : pct) * 180 / 100, 8, C_ACCENT);
     ui_present(1, 0);
 }
 static void web_busy(void *u, const char *what, int pct)

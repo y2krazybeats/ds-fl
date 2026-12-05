@@ -6,10 +6,11 @@
 #include "audio_ds.h"
 #include "ui.h"
 
-#define KW 25
-#define KH 22
-#define KX0 3
-#define KY0 48
+#define KW SX(25)
+#define KH SY(22)
+#define KX0 ((LW - 10 * KW) / 2)
+#define KY0 SY(48)
+#define BX(v) (KX0 + SX(v)) // bottom row: buttons at SX offsets
 
 static const char *k_rows[2][4] = {
     { "1234567890", "QWERTYUIOP", "ASDFGHJKL-", "ZXCVBNM_.!" },
@@ -56,26 +57,27 @@ static void kb_commit(App *a)
 void kb_draw(App *a, Surf *s)
 {
     static const char *what[3] = { "Name the project", "Rename pattern", "Rename channel" };
-    gfx_fill(s, 0, 0, GW, DOCK_Y, C_DESK);
+    int by = TITLE_H + 4 + (SY(22) - 22) / 2; // text box
+    gfx_fill(s, 0, 0, s->w, DOCK_Y, C_DESK);
     ui_titlebar(s, what[a->kbTarget], NULL);
-    ui_close(s, GW - 7, 8);
-    gfx_fill(s, 4, 20, GW - 8, 22, C_BORDER);
-    gfx_fill(s, 5, 21, GW - 10, 20, C_LCD_BG);
-    int w = gfx_text(s, F_TITLE, 10, 24, a->kbBuf, C_ACCENT);
-    gfx_fill(s, 11 + w, 24, 2, 14, C_TEXT);
+    ui_close(s, s->w - 7, TITLE_H / 2);
+    gfx_fill(s, 4, by, s->w - 8, 22, C_BORDER);
+    gfx_fill(s, 5, by + 1, s->w - 10, 20, C_LCD_BG);
+    int w = gfx_text(s, F_TITLE, 10, by + 4, a->kbBuf, C_ACCENT);
+    gfx_fill(s, 11 + w, by + 4, 2, 14, C_TEXT);
     char t[16];
     snprintf(t, sizeof(t), "%d/%d", (int)strlen(a->kbBuf), kb_max(a));
-    gfx_text_r(s, F_SMALL, GW - 8, 27, t, C_TEXT_DIM);
+    gfx_text_r(s, F_SMALL, s->w - 8, by + 7, t, C_TEXT_DIM);
     for (int r = 0; r < 4; r++)
         for (int i = 0; i < 10; i++) {
             char c[2] = { k_rows[a->kbShift][r][i], 0 };
             ui_button(s, KX0 + i * KW, KY0 + r * KH, KW - 2, KH - 2, c, 0);
         }
     int y = KY0 + 4 * KH;
-    ui_button(s, KX0, y, 48, KH, a->kbShift ? "abc" : "ABC", a->kbShift);
-    ui_button(s, KX0 + 50, y, 98, KH, "space", 0);
-    ui_button(s, KX0 + 150, y, 48, KH, "< Del", 0);
-    ui_button(s, KX0 + 200, y, 48, KH, "OK", 1);
+    ui_button(s, KX0, y, SX(48), KH, a->kbShift ? "abc" : "ABC", a->kbShift);
+    ui_button(s, BX(50), y, SX(98), KH, "space", 0);
+    ui_button(s, BX(150), y, SX(48), KH, "< Del", 0);
+    ui_button(s, BX(200), y, SX(48), KH, "OK", 1);
 }
 
 void kb_input(App *a, Input *in)
@@ -95,7 +97,7 @@ void kb_input(App *a, Input *in)
     }
     if (!in->tdown) return;
     int x = in->tx, y = in->ty, n = (int)strlen(a->kbBuf), max = kb_max(a);
-    if (y >= DOCK_Y || (y < TITLE_H && x >= GW - 22)) {
+    if (y >= DOCK_Y || (y < TITLE_H && x >= LW - 22)) {
         a->kbOpen = 0;
         ui_mark_all(a);
         return;
@@ -107,13 +109,13 @@ void kb_input(App *a, Input *in)
             a->kbBuf[n + 1] = 0;
         }
     } else if (y >= KY0 + 4 * KH && y < KY0 + 5 * KH) {
-        if (x < KX0 + 49) a->kbShift ^= 1;
-        else if (x < KX0 + 149) {
+        if (x < BX(49)) a->kbShift ^= 1;
+        else if (x < BX(149)) {
             if (n < max && n > 0) {
                 a->kbBuf[n] = ' ';
                 a->kbBuf[n + 1] = 0;
             }
-        } else if (x < KX0 + 199) {
+        } else if (x < BX(199)) {
             if (n) a->kbBuf[n - 1] = 0;
         } else {
             kb_commit(a);

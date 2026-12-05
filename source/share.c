@@ -6,7 +6,7 @@
 #include "skin.h"
 
 static Col s_px[GW * GH];
-static Surf s_card = { s_px };
+static Surf s_card = { s_px, TW, GH };
 
 static void pill(Surf *s, int x, int y, const char *t, Col c)
 {
@@ -25,18 +25,18 @@ void share_draw_card(const App *a, Surf *s, int ox, int oy)
 {
     const Project *p = &a->proj;
     char t[48];
-    gfx_grad(s, ox, oy, GW, GH, HEXC(0x2A3237), HEXC(0x161B1D));
-    for (int i = -GH; i < GW; i += 12) gfx_line(s, ox + i, oy + GH, ox + i + GH, oy, HEXC(0x262D32));
-    gfx_round(s, ox + 6, oy + 6, GW - 12, GH - 12, HEXC(0x1A1F22));
-    gfx_round(s, ox + 7, oy + 7, GW - 14, GH - 14, HEXC(0x2E363B));
+    gfx_grad(s, ox, oy, s->w, s->h, HEXC(0x2A3237), HEXC(0x161B1D));
+    for (int i = -s->h; i < s->w; i += 12) gfx_line(s, ox + i, oy + s->h, ox + i + s->h, oy, HEXC(0x262D32));
+    gfx_round(s, ox + 6, oy + 6, s->w - 12, s->h - 12, HEXC(0x1A1F22));
+    gfx_round(s, ox + 7, oy + 7, s->w - 14, s->h - 14, HEXC(0x2E363B));
 
     if (p->name[0]) snprintf(t, sizeof(t), "%s", p->name);
     else snprintf(t, sizeof(t), "My beat");
     gfx_disc(s, ox + 20, oy + 22, 5, C_ACCENT);
     gfx_fill(s, ox + 21, oy + 15, 3, 2, C_GREEN);
-    if (gfx_text_w(F_TITLE, t) * 2 <= GW - 46)
+    if (gfx_text_w(F_TITLE, t) * 2 <= s->w - 46)
         gfx_text_big(s, F_TITLE, ox + 30, oy + 12, t, 2, HEXC(0xFFFFFF), HEXC(0xC9D2D8), HEXC(0x101416), -1000);
-    else gfx_text_fit(s, F_TITLE, ox + 30, oy + 16, GW - 46, t, HEXC(0xFFFFFF));
+    else gfx_text_fit(s, F_TITLE, ox + 30, oy + 16, s->w - 46, t, HEXC(0xFFFFFF));
     int bars = song_bars(p);
     uint32_t sec = (uint32_t)bars * 4 * 60 / (p->bpm ? p->bpm : 120);
     snprintf(t, sizeof(t), "%d BPM", p->bpm);
@@ -46,7 +46,7 @@ void share_draw_card(const App *a, Surf *s, int ox, int oy)
     snprintf(t, sizeof(t), "%d bar%s  %d ch", bars, bars == 1 ? "" : "s", p->numChannels);
     pill(s, ox + 118, oy + 46, t, HEXC(0x7FB7D6));
 
-    int gx = ox + 14, gy = oy + 66, gw = GW - 28, gh = 98;
+    int gx = ox + 14, gy = oy + 66, gw = s->w - 28, gh = s->h - 94;
     gfx_round(s, gx - 2, gy - 2, gw + 4, gh + 4, HEXC(0x14191B));
     if (p->songMode && engine_song_bars(p)) {
         int sb = engine_song_bars(p), th = gh / DSFL_PL_TRACKS;
@@ -70,7 +70,7 @@ void share_draw_card(const App *a, Surf *s, int ox, int oy)
                 gfx_fill(s, gx + k * cw, gy + r * ch + 1, cw - 1, ch - 2, on ? C_STEP_ON : ((k / 4) & 1 ? C_STEP_B : C_STEP_A));
             }
     }
-    gfx_text_r(s, F_SMALL, ox + GW - 12, oy + GH - 22, "DS-FL made by @y2krazy", HEXC(0x8E989F));
+    gfx_text_r(s, F_SMALL, ox + s->w - 12, oy + s->h - 22, "DS-FL made by @y2krazy", HEXC(0x8E989F));
 }
 
 static uint32_t s_crcT[256];
@@ -127,7 +127,7 @@ static void chunk_end(PngW *w)
 
 static int png_write(const char *path, const Surf *s, int scale)
 {
-    const uint32_t W = GW * scale, H = GH * scale, row = 1 + W * 3, raw = row * H;
+    const uint32_t W = s->w * scale, H = s->h * scale, row = 1 + W * 3, raw = row * H;
     const uint32_t blocks = (raw + 65534) / 65535, zlen = 2 + blocks * 5 + raw + 4;
     FILE *f = fopen(path, "wb");
     if (!f) return 0;

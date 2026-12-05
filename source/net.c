@@ -2,7 +2,53 @@
 #include <stdio.h>
 #include <string.h>
 
-#ifndef DSFL_SIM
+#if defined(DSFL_3DS)
+// The 3DS system joins Wi-Fi itself (WPA2 included): we only need the socket service.
+#include <3ds.h>
+#include <malloc.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+
+static int s_state = NET_OFF, s_wait, s_soc;
+static char s_addr[20];
+static u32 *s_socBuf;
+void swiWaitForVBlank(void);
+
+void net_begin(void)
+{
+    s_addr[0] = 0;
+    s_wait = 0;
+    if (!s_socBuf) s_socBuf = memalign(0x1000, 0x100000);
+    if (!s_soc) s_soc = s_socBuf && R_SUCCEEDED(socInit(s_socBuf, 0x100000));
+    s_state = s_soc ? NET_JOINING : NET_FAILED;
+}
+
+int net_state(void) { return s_state; }
+
+void net_poll(void)
+{
+    if (s_state != NET_JOINING) return;
+    struct in_addr ip = { .s_addr = (in_addr_t)gethostid() };
+    if (ip.s_addr) {
+        snprintf(s_addr, sizeof(s_addr), "%s", inet_ntoa(ip));
+        s_state = NET_READY;
+    } else if (++s_wait > 60 * 20) s_state = NET_FAILED;
+}
+
+const char *net_addr(void) { return s_addr; }
+const char *net_detail(void) { return "waiting for the console's Wi-Fi"; }
+
+void net_end(void)
+{
+    if (s_soc) socExit();
+    s_soc = 0;
+    s_state = NET_OFF;
+}
+
+void net_vblank(void) { swiWaitForVBlank(); }
+
+#elif !defined(DSFL_SIM)
 #include <nds.h>
 #include <dswifi9.h>
 #include <netinet/in.h>

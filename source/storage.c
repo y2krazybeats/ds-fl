@@ -27,6 +27,8 @@ int storage_init(void)
 
 #ifdef DSFL_SIM
     static const char *roots[] = { "/tmp/simsd/dsfl" };
+#elif defined(DSFL_3DS)
+    static const char *roots[] = { "sdmc:/dsfl" };
 #else
     static const char *roots[] = { "sd:/dsfl", "fat:/dsfl", "/dsfl" };
 #endif

@@ -95,7 +95,7 @@ typedef struct {
 } TRect;
 static TRect dock_btn(int i)
 {
-    TRect r = { i * 36, DOCK_Y, 36, DOCK_H };
+    TRect r = { i * SX(36), DOCK_Y, SX(36), DOCK_H };
     return r;
 }
 
@@ -106,35 +106,36 @@ static int targets(App *a, TRect *out)
         out[0] = dock_btn(st->view == VIEW_RACK ? 1 : st->view == VIEW_PIANO ? 2 : 3);
         return 1;
     }
-    int rowY = 19, n = 0, rh = rack_row_h(a);
+    // the rack's layout (view_rack.c): steps at SX(105) + k * SX(9), channel buttons at SX(47)
+    int rowY = TITLE_H + 3, n = 0, rh = rack_row_h(a), sx = SX(105), sw = SX(9);
     switch (a->tutStep) {
     case T_KICK:
         for (int i = 0; i < 2; i++)
             if (!step_on(a, CH_KICK, k_kickSteps[i]))
-                out[n++] = (TRect){ 105 + k_kickSteps[i] * 9, rowY + (CH_KICK - a->rackScroll) * rh, 9, rh };
+                out[n++] = (TRect){ sx + k_kickSteps[i] * sw, rowY + (CH_KICK - a->rackScroll) * rh, sw, rh };
         return n;
     case T_CLAP:
         for (int i = 0; i < 2; i++)
             if (!step_on(a, CH_CLAP, k_clapSteps[i]))
-                out[n++] = (TRect){ 105 + k_clapSteps[i] * 9, rowY + (CH_CLAP - a->rackScroll) * rh, 9, rh };
+                out[n++] = (TRect){ sx + k_clapSteps[i] * sw, rowY + (CH_CLAP - a->rackScroll) * rh, sw, rh };
         return n;
-    case T_HATS: out[0] = (TRect){ 105, rowY + (CH_HAT - a->rackScroll) * rh, 144, rh }; return 1;
-    case T_ROLL: out[0] = (TRect){ 105 + 14 * 9, rowY + (CH_HAT - a->rackScroll) * rh, 9, rh }; return 1;
+    case T_HATS: out[0] = (TRect){ sx, rowY + (CH_HAT - a->rackScroll) * rh, 16 * sw, rh }; return 1;
+    case T_ROLL: out[0] = (TRect){ sx + 14 * sw, rowY + (CH_HAT - a->rackScroll) * rh, sw, rh }; return 1;
     case T_808:
         if (a->view == VIEW_RACK && a->sel != CH_808) {
-            out[0] = (TRect){ 47, rowY + (CH_808 - a->rackScroll) * rh, 56, rh };
+            out[0] = (TRect){ SX(47), rowY + (CH_808 - a->rackScroll) * rh, SX(56), rh };
             return 1;
         }
         out[0] = dock_btn(2);
         return 1;
-    case T_NOTES: out[0] = (TRect){ 25, 27, 222, 142 }; return 1;
+    case T_NOTES: out[0] = (TRect){ SX(25), TITLE_H + SY(11), SX(222), SY(142) }; return 1; // piano grid
     case T_XY:
         if (a->view != VIEW_PADS) {
             out[0] = dock_btn(3);
             return 1;
         }
         if (a->padMode != 2) {
-            out[0] = (TRect){ 76, 0, 38, 16 };
+            out[0] = (TRect){ SX(76), 0, SX(38), TITLE_H };
             return 1;
         }
         return 0;
@@ -142,6 +143,8 @@ static int targets(App *a, TRect *out)
     }
 }
 
+#define MW_X ((LW - 160) / 2) // tutorial menu window
+#define MW_Y SY(46)
 void tut_draw_bot(App *a, Surf *s)
 {
     if (!a->tut) return;
@@ -153,12 +156,12 @@ void tut_draw_bot(App *a, Surf *s)
         if (on) gfx_rect(s, r[i].x - 2, r[i].y - 2, r[i].w + 4, r[i].h + 4, C_ACCENT_DIM);
     }
     if (a->tutMenu) {
-        gfx_blend(s, 0, 0, GW, DOCK_Y, HEXC(0x000000), 7);
-        ui_window(s, 48, 46, 160, 86, "Tutorial");
-        ui_close_win(s, 48, 46, 160);
-        ui_button(s, 58, 68, 140, 16, "Skip this step", 0);
-        ui_button(s, 58, 88, 140, 16, "Quit tutorial", 0);
-        ui_button(s, 58, 108, 140, 16, "Keep going", 1);
+        gfx_blend(s, 0, 0, s->w, DOCK_Y, HEXC(0x000000), 7);
+        ui_window(s, MW_X, MW_Y, 160, 86, "Tutorial");
+        ui_close_win(s, MW_X, MW_Y, 160);
+        ui_button(s, MW_X + 10, MW_Y + 22, 140, 16, "Skip this step", 0);
+        ui_button(s, MW_X + 10, MW_Y + 42, 140, 16, "Quit tutorial", 0);
+        ui_button(s, MW_X + 10, MW_Y + 62, 140, 16, "Keep going", 1);
     }
 }
 
@@ -168,11 +171,11 @@ int tut_menu_touch(App *a, Input *in)
     if (!in->tdown) return 1;
     if (in->ty >= DOCK_Y) return 0;
     int x = in->tx, y = in->ty;
-    if (x >= 58 && x < 198) {
-        if (y >= 68 && y < 84 && a->tutStep < T_DONE) {
+    if (x >= MW_X + 10 && x < MW_X + 150) {
+        if (y >= MW_Y + 22 && y < MW_Y + 38 && a->tutStep < T_DONE) {
             a->tutStep++;
             a->tutFrame = a->frameNo;
-        } else if (y >= 88 && y < 104) {
+        } else if (y >= MW_Y + 42 && y < MW_Y + 58) {
             tut_stop(a);
             return 1;
         }
@@ -186,20 +189,20 @@ void tut_draw_top(App *a, Surf *s)
 {
     if (!a->tut) return;
     const TStep *st = &k_steps[a->tutStep];
-    int top = 112, y = top + (GH - top - 46) / 2;
-    gfx_fill(s, 0, top, GW, GH - top, C_DESK);
-    gfx_hline(s, 0, top, GW, C_BORDER);
-    gfx_round(s, 4, y, 248, 46, C_ACCENT);
-    gfx_round(s, 6, y + 2, 244, 42, HEXC(0x262D32));
+    int top = SY(112), y = top + (GH - top - 46) / 2;
+    gfx_fill(s, 0, top, s->w, GH - top, C_DESK);
+    gfx_hline(s, 0, top, s->w, C_BORDER);
+    gfx_round(s, 4, y, s->w - 8, 46, C_ACCENT);
+    gfx_round(s, 6, y + 2, s->w - 12, 42, HEXC(0x262D32));
     gfx_disc(s, 24, y + 23, 11, C_ACCENT);
     gfx_disc(s, 21, y + 19, 3, gfx_mix(C_ACCENT, HEXC(0xFFFFFF), 7));
     gfx_fill(s, 23, y + 8, 3, 5, HEXC(0x6B4A2A));
     gfx_fill(s, 26, y + 8, 6, 3, C_GREEN);
-    gfx_text_fit(s, F_BODY, 42, y + 5, 206, st->l1, C_TEXT);
-    gfx_text_fit(s, F_BODY, 42, y + 19, 206, st->l2, C_TEXT);
+    gfx_text_fit(s, F_BODY, 42, y + 5, s->w - 50, st->l1, C_TEXT);
+    gfx_text_fit(s, F_BODY, 42, y + 19, s->w - 50, st->l2, C_TEXT);
     char t[24];
     if (a->tutStep < T_DONE) snprintf(t, sizeof(t), "step %d / %d", a->tutStep + 1, T_DONE);
     else snprintf(t, sizeof(t), "done!");
     gfx_text(s, F_SMALL, 42, y + 33, t, C_ACCENT);
-    gfx_text_r(s, F_SMALL, 246, y + 33, "? = skip", HEXC(0x6E7A82));
+    gfx_text_r(s, F_SMALL, s->w - 10, y + 33, "? = skip", HEXC(0x6E7A82));
 }

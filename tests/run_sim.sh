@@ -17,6 +17,6 @@ mkdir -p "$SD/midi"
 [ -f "$SD/settings.txt" ] || printf 'skin=0\n' > "$SD/settings.txt"
 sed -i "s/^skin=.*/skin=${SKIN:-0}/" "$SD/settings.txt"
 mkdir -p /tmp/sim && rm -f /tmp/sim/*
-timeout 900 /tmp/simbin > /tmp/sim/log.txt 2>&1 || true
+timeout 900 $([ "$WIDE" = 1 ] && echo /tmp/simbin_wide || echo /tmp/simbin) > /tmp/sim/log.txt 2>&1 || true
 sed -i "s/^skin=.*/skin=0/" "$SD/settings.txt"
 echo "$(ls /tmp/sim/*.ppm | wc -l) screens in /tmp/sim; text cut short: $(sort -u /tmp/sim/cut.txt 2>/dev/null | wc -l) (see /tmp/sim/cut.txt); overlaps: $(cat /tmp/sim/overlap.txt 2>/dev/null | wc -l) (see /tmp/sim/overlap.txt)"

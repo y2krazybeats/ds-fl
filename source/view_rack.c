@@ -8,8 +8,8 @@
 #include "instr.h"
 #include "ui.h"
 
-#define ROW_Y0 19
-#define AREA_H 152
+#define ROW_Y0 (TITLE_H + 3)
+#define AREA_H (DOCK_Y - ROW_Y0 - 3)
 static int s_rowH = 19, s_rows = 8;
 #define ROW_H s_rowH
 #define ROWS s_rows
@@ -19,23 +19,24 @@ static void layout(const App *a)
 {
     int n = a->proj.numChannels + (a->proj.numChannels < DSFL_CHANNELS ? 1 : 0);
     if (n >= 8) {
-        s_rowH = 19;
+        s_rowH = AREA_H / 8;
         s_rows = 8;
         return;
     }
     s_rowH = AREA_H / (n < 6 ? 6 : n);
-    if (s_rowH > 25) s_rowH = 25;
+    if (s_rowH > SY(25)) s_rowH = SY(25);
     s_rows = n;
 }
-#define LED_CX 7
-#define VOL_CX 22
-#define FX_X 31
+#define LED_CX SX(7)
+#define VOL_CX SX(22)
+#define FX_X SX(31)
 #define FX_W 14
-#define BTN_X 47
-#define BTN_W 56
-#define STEP_X 105
-#define STEP_W 9
-#define SEL_X 250
+#define BTN_X SX(47)
+#define BTN_W SX(56)
+#define STEP_X SX(105)
+#define STEP_W SX(9)
+#define SEL_X (STEP_X + 16 * STEP_W + 1)
+#define TB ((TITLE_H - 16) / 2) // title-bar controls: y offset (0 on the DS)
 
 #define C_LED_OFF HEXC(0x7D868C)
 
@@ -144,7 +145,7 @@ void rack_open_add(App *a)
     layout(a);
     int r = a->proj.numChannels - a->rackScroll;
     int y = ROW_Y0 + (r < 0 ? 0 : r >= ROWS ? ROWS - 1 : r) * ROW_H + ROW_H - 2;
-    ui_dd_open(a, DD_ADD, BTN_X, y, 196);
+    ui_dd_open(a, DD_ADD, BTN_X, y, SX(196));
 }
 
 void rack_add_pick(App *a, int i)
@@ -185,7 +186,7 @@ void rack_add_pick(App *a, int i)
 
 static void draw_head_strip(App *a, Surf *s, int headCol)
 {
-    gfx_fill(s, 0, TITLE_H, GW, 3, C_WIN_DARK);
+    gfx_fill(s, 0, TITLE_H, s->w, 3, C_WIN_DARK);
     if (headCol >= 0) gfx_fill(s, STEP_X + headCol * STEP_W, TITLE_H, STEP_W - 1, 2, C_ACCENT);
     a->rackHeadDrawn = headCol;
 }
@@ -198,35 +199,41 @@ void rack_draw(App *a, Surf *s)
     Pattern *pt = cur_pat(a);
     char b[24];
     ui_titlebar(s, "", NULL);
-    gfx_round(s, 14, 1, 92, 13, C_BORDER);
-    gfx_grad(s, 15, 2, 90, 11, HEXC(0x56616A), HEXC(0x434C53));
-    gfx_fill(s, 17, 4, 3, 7, PAT_COL(pt->color));
-    gfx_text_fit(s, F_SMALL, 23, 1, 70, pt->name, C_TEXT);
-    gfx_tri(s, 97, 6, 5, 3, 2, C_TEXT_DIM);
+    int x = SX(14), pw = SX(106) - x, t = TB;
+    gfx_round(s, x, t + 1, pw, 13, C_BORDER);
+    gfx_grad(s, x + 1, t + 2, pw - 2, 11, HEXC(0x56616A), HEXC(0x434C53));
+    gfx_fill(s, x + 3, t + 4, 3, 7, PAT_COL(pt->color));
+    gfx_text_fit(s, F_SMALL, x + 9, t + 1, pw - 22, pt->name, C_TEXT);
+    gfx_tri(s, x + pw - 9, t + 6, 5, 3, 2, C_TEXT_DIM);
 
-    ui_button(s, 112, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 115, 8, 6, C_TEXT);
+    x = SX(112);
+    ui_button(s, x, t + 1, 13, 13, NULL, 0);
+    gfx_hline(s, x + 3, t + 8, 6, C_TEXT);
     sprintf(b, "%d steps", pt->lenSteps);
-    gfx_text_c(s, F_SMALL, 124, 40, 2, b, C_TEXT);
-    ui_button(s, 164, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 167, 8, 6, C_TEXT);
-    gfx_vline(s, 170, 5, 6, C_TEXT);
+    gfx_text_c(s, F_SMALL, (x + 13 + SX(164) - 40) / 2, 40, t + 2, b, C_TEXT);
+    x = SX(164);
+    ui_button(s, x, t + 1, 13, 13, NULL, 0);
+    gfx_hline(s, x + 3, t + 8, 6, C_TEXT);
+    gfx_vline(s, x + 6, t + 5, 6, C_TEXT);
     {
         Col lc = a->followLock ? HEXC(0xFFB04A) : C_TEXT_DIM;
-        ui_button(s, 180, 1, 14, 13, NULL, a->followLock);
-        int sy = a->followLock ? 3 : 2;
-        gfx_hline(s, 185, sy, 4, lc);
-        gfx_vline(s, 184, sy + 1, 7 - sy, lc);
-        gfx_vline(s, 189, sy + 1, a->followLock ? 7 - sy : 2, lc);
-        gfx_fill(s, 183, 7, 8, 5, lc);
+        x = SX(180);
+        ui_button(s, x, t + 1, 14, 13, NULL, a->followLock);
+        int sy = t + (a->followLock ? 3 : 2);
+        gfx_hline(s, x + 5, sy, 4, lc);
+        gfx_vline(s, x + 4, sy + 1, t + 7 - sy, lc);
+        gfx_vline(s, x + 9, sy + 1, a->followLock ? t + 7 - sy : 2, lc);
+        gfx_fill(s, x + 3, t + 7, 8, 5, lc);
     }
     if (pages(a) > 1) {
-        ui_button(s, 196, 1, 13, 13, NULL, 0);
-        gfx_tri(s, 200, 5, 4, 6, 1, C_TEXT);
+        x = SX(196);
+        ui_button(s, x, t + 1, 13, 13, NULL, 0);
+        gfx_tri(s, x + 4, t + 5, 4, 6, 1, C_TEXT);
         sprintf(b, "%d/%d", a->rackPage + 1, pages(a));
-        gfx_text_c(s, F_SMALL, 208, 30, 2, b, C_ACCENT);
-        ui_button(s, 238, 1, 13, 13, NULL, 0);
-        gfx_tri(s, 243, 5, 4, 6, 0, C_TEXT);
+        x = s->w - 18;
+        gfx_text_c(s, F_SMALL, (SX(196) + 13 + x - 30) / 2, 30, t + 2, b, C_ACCENT);
+        ui_button(s, x, t + 1, 13, 13, NULL, 0);
+        gfx_tri(s, x + 5, t + 5, 4, 6, 0, C_TEXT);
     }
 
     int headCol = head_col(a);
@@ -235,7 +242,7 @@ void rack_draw(App *a, Surf *s)
     for (int r = 0; r < ROWS; r++) {
         int c = a->rackScroll + r;
         int y = ROW_Y0 + r * ROW_H;
-        gfx_fill(s, 0, y, GW, ROW_H, row_bg(r));
+        gfx_fill(s, 0, y, s->w, ROW_H, row_bg(r));
         if (c >= p->numChannels) {
             if (c == p->numChannels && c < DSFL_CHANNELS) {
                 gfx_round_rect(s, BTN_X, y + 2 + OY, BTN_W, 15, HEXC(0x56626A));
@@ -264,8 +271,8 @@ void rack_draw(App *a, Surf *s)
         gfx_round(s, SEL_X, y + 3, 4, CELL_H - 2, sel ? C_GREEN : HEXC(0x262D31));
         if (sel) {
             gfx_fill(s, 0, y, 2, ROW_H, C_ACCENT);
-            gfx_hline(s, 0, y, GW, HEXC(0x5E6C75));
-            gfx_hline(s, 0, y + ROW_H - 1, GW, HEXC(0x262D31));
+            gfx_hline(s, 0, y, s->w, HEXC(0x5E6C75));
+            gfx_hline(s, 0, y + ROW_H - 1, s->w, HEXC(0x262D31));
         }
     }
 
@@ -287,9 +294,9 @@ void rack_draw(App *a, Surf *s)
                 gfx_hline(s, x + 1, gy + gh - 2 - h, STEP_W - 2, c);
             }
     }
-    if (p->numChannels + 1 > ROWS) ui_scrollbar(s, GW - 2, ROW_Y0, 2, ROWS * ROW_H, a->rackScroll, ROWS, p->numChannels + 1);
+    if (p->numChannels + 1 > ROWS) ui_scrollbar(s, s->w - 2, ROW_Y0, 2, ROWS * ROW_H, a->rackScroll, ROWS, p->numChannels + 1);
     else if (p->numChannels < DSFL_CHANNELS && ROW_Y0 + ROWS * ROW_H + 24 < DOCK_Y && !a->graphMode)
-        gfx_text_c(s, F_SMALL, 0, GW, (ROW_Y0 + ROWS * ROW_H + DOCK_Y) / 2 - 5, "tap here to add a channel", HEXC(0x56626A));
+        gfx_text_c(s, F_SMALL, 0, s->w, (ROW_Y0 + ROWS * ROW_H + DOCK_Y) / 2 - 5, "tap here to add a channel", HEXC(0x56626A));
     if (a->stepEd) draw_step_editor(a, s);
     memset(a->rackCells, 0, sizeof(a->rackCells));
     a->rackBtns = 0;
@@ -532,8 +539,8 @@ static void set_len(App *a, int len)
     ui_mark_all(a);
 }
 
-#define SE_X 36
-#define SE_Y 26
+#define SE_X ((LW - SE_W) / 2)
+#define SE_Y SY(26)
 #define SE_W 184
 #define SE_H 142
 
@@ -542,7 +549,7 @@ static void draw_step_editor(App *a, Surf *s)
     Project *p = &a->proj;
     const Step *sp = &cur_pat(a)->steps[a->stepCh][a->stepIdx];
     char t[40];
-    gfx_blend(s, 0, TITLE_H, GW, DOCK_Y - TITLE_H, HEXC(0x000000), 6);
+    gfx_blend(s, 0, TITLE_H, s->w, DOCK_Y - TITLE_H, HEXC(0x000000), 6);
     snprintf(t, sizeof(t), "Step %d - %s", a->stepIdx + 1, p->ch[a->stepCh].name);
     ui_window(s, SE_X, SE_Y, SE_W, SE_H, t);
     ui_close_win(s, SE_X, SE_Y, SE_W);
@@ -629,15 +636,15 @@ void rack_touch(App *a, Input *in)
         a->fxEdit = 0;
         if (wasFx) ui_mark_all(a);
         if (y < TITLE_H) {
-            if (x >= 12 && x < 108) ui_dd_open(a, DD_PATTERN, 12, TITLE_H - 1, 140);
-            else if (x >= 110 && x < 126) set_len(a, pt->lenSteps - 16);
-            else if (x >= 162 && x < 178) set_len(a, pt->lenSteps + 16);
-            else if (x >= 179 && x < 195) {
+            if (x >= SX(14) - 2 && x < SX(106) + 2) ui_dd_open(a, DD_PATTERN, SX(14) - 2, TITLE_H - 1, SX(140));
+            else if (x >= SX(112) - 2 && x < SX(112) + 14) set_len(a, pt->lenSteps - 16);
+            else if (x >= SX(164) - 2 && x < SX(164) + 14) set_len(a, pt->lenSteps + 16);
+            else if (x >= SX(180) - 1 && x < SX(180) + 15) {
                 a->followLock ^= 1;
                 app_status(a, a->followLock ? "View locked: it stays on this page" : "View follows the playhead");
                 ui_mark_all(a);
-            } else if (pages(a) > 1 && x >= 194) {
-                a->rackPage = (a->rackPage + (x < 222 ? pages(a) - 1 : 1)) % pages(a);
+            } else if (pages(a) > 1 && x >= SX(196) - 2) {
+                a->rackPage = (a->rackPage + (x < (SX(196) + LW) / 2 - 4 ? pages(a) - 1 : 1)) % pages(a);
                 ui_mark_all(a);
             }
             return;
@@ -653,7 +660,7 @@ void rack_touch(App *a, Input *in)
 
         if (a->graphMode && x >= STEP_X && x < STEP_X + 16 * STEP_W) {
             a->drag = D_GRAPH;
-        } else if (x < 15) {
+        } else if (x < SX(15)) {
             if (in->held & KEY_L) ch->solo ^= 1;
             else ch->mute ^= 1;
             ui_mark_all(a);
@@ -746,7 +753,7 @@ void rack_touch(App *a, Input *in)
             a->ddCh = a->dragA;
             a->drag = D_NONE;
             int r = a->dragA - a->rackScroll, yy = ROW_Y0 + r * ROW_H + ROW_H;
-            ui_dd_open(a, DD_CHANNEL, BTN_X, yy, 150);
+            ui_dd_open(a, DD_CHANNEL, BTN_X, yy, SX(150));
             break;
         }
         if (dy > 8 || dy < -8) a->drag = D_SCROLL;

@@ -1,0 +1,68 @@
+DS-FL for 3DS - how to install
+==============================
+
+This is a quick port of the DSi version: the same app, recompiled to run
+natively on the 3DS. It comes as a single DS-FL.cia that already holds the
+drum kits and the General MIDI bank, so there's nothing else to copy.
+
+You need
+  - A 3DS, 3DS XL, 2DS, New 3DS or New 2DS XL running custom firmware
+    (Luma3DS) with FBI installed. The guide at https://3ds.hacks.guide/
+    sets up both.
+  - The DSP firmware dump, sd:/3ds/dspfirm.cdc, for sound. If you don't
+    have it, run the DSP1 homebrew once: it creates the file.
+  - About 40 MB free on the SD card, plus room for your own sounds.
+
+Install
+  1. Download the .cia from the releases page on GitHub and copy it
+     anywhere on the SD card.
+  2. Open FBI, go to SD, select the .cia and choose
+     "Install and delete CIA" (or "Install CIA" to keep the file).
+  3. Go back to the HOME Menu and start DS-FL.
+
+  No computer at hand? In FBI choose Remote Install > Scan QR Code and
+  scan the QR code in the README on GitHub. It downloads and installs
+  the latest DS-FL.cia over Wi-Fi.
+
+  The first start copies the sounds to sd:/dsfl. A progress bar shows
+  how far along it is. Later starts skip this.
+
+Controls
+  Same as on the DSi. The Circle Pad works like the D-pad.
+  The HOME button works as usual.
+
+Drum kits
+  - Three Y2KRAZY kits are in sd:/dsfl/kits. In DS-FL open the browser,
+    tap Kits and pick one.
+  - They're free to use in your own beats. Just don't resell them or
+    reupload them as a kit.
+
+Your own sounds
+  - Put WAV files in sd:/dsfl/samples.
+  - MP3, M4A, MIDI and SoundFonts (.sf2) go in through the Wi-Fi page:
+    in DS-FL press L + SELECT, then File > Wi-Fi.
+  - Wi-Fi uses the console's own connection (WPA2 works), so set it up
+    in System Settings first.
+
+Updating
+  Install the new DS-FL.cia with FBI over the old one. No need to
+  uninstall first. Your songs, samples and kits in sd:/dsfl stay where
+  they are.
+
+Uninstalling
+  In FBI go to Titles, select DS-FL and choose "Delete Title".
+  Your sd:/dsfl folder isn't deleted: remove it by hand if you want.
+
+Good to know
+  - The DSi picture is scaled up 1.25x. It fills the bottom screen. The
+    top screen is wider, so it's centered there with black bars on the
+    sides rather than stretched.
+  - Tested on an Old 3DS XL. Heavy Syrum patches can load its CPU more
+    than the DSi's.
+  - No sound? Check that sd:/3ds/dspfirm.cdc exists.
+
+Help
+  Tap ? in the dock on any screen. File > New... has a 10-step tutorial.
+
+DS-FL is free software (GPL-3.0). Inspired by FL Studio.
+Not affiliated with or endorsed by Image-Line.

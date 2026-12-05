@@ -34,6 +34,36 @@ don't get touched.
 It also runs on a DS or DS Lite with a flashcart, but you get less room for samples and no Syrum,
 since Syrum needs the DSi's extra memory.
 
+### On a 3DS
+
+DS-FL also runs natively on the 3DS. It's a quick port: the DSi version is recompiled for the 3DS, and a
+small layer swaps the DS hardware calls for 3DS ones. It isn't a redesign for the 3DS. It ships as a single
+`DS-FL.cia`, so you don't need a flashcart or TWiLight Menu++, and the kits and the General MIDI bank are
+already inside.
+
+You need a 3DS (any model) with [Luma3DS](https://3ds.hacks.guide/) and FBI, plus `sd:/3ds/dspfirm.cdc`
+for sound (run DSP1 once if you don't have it).
+
+1. Get `DS-FL.cia` from the [releases](../../releases) page, copy it to the SD card and install it with FBI.
+   Or skip the SD card: in FBI choose Remote Install > Scan QR Code and scan this code, which always points
+   to the latest release. To update, install the new `.cia` over the old one: your songs and samples stay.
+
+   <img src="docs/3ds-qr.png" alt="QR code for FBI Remote Install of the latest DS-FL.cia" width="160">
+
+2. Start DS-FL from the HOME Menu. The first start copies the sounds to `sd:/dsfl`, with a progress bar.
+   Your own samples and songs live there too, exactly like on the DSi.
+
+[`docs/HOW TO INSTALL 3DS.txt`](docs/HOW%20TO%20INSTALL%203DS.txt) has the full steps, including updating,
+uninstalling and what to do if there's no sound.
+
+What to expect from a quick port:
+
+- The DSi picture is scaled up 1.25x. It fills the bottom screen. On the wider top screen it's centered
+  with black bars on the sides, so it doesn't get stretched.
+- The controls are the DSi ones. The Circle Pad works like the D-pad.
+- Wi-Fi uses the console's own connection, WPA2 included, so set it up in System Settings first.
+- It's tested on an Old 3DS XL. Heavy Syrum patches can push its CPU harder than the DSi's.
+
 ## What you can make beats with
 
 Tap "+ Add" at the bottom of the channel rack to add a channel.
@@ -194,6 +224,16 @@ docker run --rm -v "$PWD":/work -w /work skylyrac/blocksds:slim-v1.25.0 make
 ```
 
 On Windows, install BlocksDS through the Wonderful Toolchain and run `make` from its shell.
+
+For the 3DS (`DS-FL.3dsx` and `DS-FL.cia`, with Docker):
+
+```
+bash tools/package_3ds.sh
+```
+
+It builds with the `devkitpro/devkitarm` image, using the same sources: `platform/3ds/` swaps the DS
+hardware calls for libctru ones. It downloads `makerom` and `bannertool` into `build3ds/bin` the first
+time.
 
 To build the General MIDI bank from the TimGM6mb SoundFont and package the release zip:
 

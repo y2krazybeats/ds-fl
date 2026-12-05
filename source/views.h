@@ -5,14 +5,28 @@
 #include "gfx.h"
 #include "theme.h"
 
-#define TITLE_H 16
-#define DOCK_Y 174
-#define DOCK_H 18
+// Layouts are written for the DS (256x192) and scale with the screen: SX for x and widths on
+// the bottom screen, TX on the top one, SY for y and heights on both. Identity on the DS.
+// LW: the bottom screen's layout width. In tweak mode the editor views move to the top screen
+// and are laid out for it (ui_draw sets g_lw = TW while it draws them).
+#ifdef DSFL_WIDE
+extern int g_lw;
+#define LW g_lw
+#else
+#define LW BW
+#endif
+#define SX(v) ((v) * LW / 256)
+#define TX(v) ((v) * TW / 256)
+#define SY(v) ((v) * GH / 192)
+
+#define TITLE_H SY(16)
+#define DOCK_H SY(18)
+#define DOCK_Y (GH - DOCK_H)
 #define CONTENT_H (DOCK_Y - TITLE_H)
-#define TOOLBAR_H 22
-#define HINT_Y 22
-#define HINT_H 12
-#define PANEL_Y 34
+#define TOOLBAR_H SY(22)
+#define HINT_Y TOOLBAR_H
+#define HINT_H SY(12)
+#define PANEL_Y (HINT_Y + HINT_H)
 
 void rack_draw(App *a, Surf *s);
 void rack_top(App *a, Surf *s);
@@ -63,18 +77,19 @@ Col ui_ink(Col bg);
 const char *ui_fit_name(const char *n, int w, char *out, int len);
 void ui_knob_cell(Surf *s, int cx, int cy, const char *label, const char *value, int val, int min, int max, int bipolar, int focus);
 
-#define COL_X 8
-#define COL_W 240
+// top-screen panel (TX); view_plugin.c has its own bottom-screen column
+#define COL_X TX(8)
+#define COL_W (TW - 2 * COL_X)
 #define GAP 4
 #define KC_R 8
-#define KC_UP 23
+#define KC_UP SY(23)
 #define TOP_WX 3
 #define TOP_WY (PANEL_Y + 3)
-#define TOP_WW 250
-#define TOP_WH 150
-#define TOP_Y0 (TOP_WY + 19)
-#define TOP_KY (TOP_WY + TOP_WH - 7 - KC_UP)
-#define TOP_INFO_Y (TOP_KY - KC_UP - 14)
+#define TOP_WW (TW - 2 * TOP_WX)
+#define TOP_WH (GH - TOP_WY - 5)
+#define TOP_Y0 (TOP_WY + SY(19))
+#define TOP_KY (TOP_WY + TOP_WH - SY(7) - KC_UP)
+#define TOP_INFO_Y (TOP_KY - KC_UP - SY(14))
 #define TOP_DISP_H (TOP_INFO_Y - 3 - TOP_Y0)
 int ui_col_cx(int cols, int i);
 void ui_kcell(Surf *s, int cx, int cy, const char *label, const char *value, int val, int min, int max, int bipolar, int focus);

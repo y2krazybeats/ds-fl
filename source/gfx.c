@@ -17,7 +17,7 @@ const FFont *F_SMALL = &FONT_SMALL;
 const FFont *F_BODY = &FONT_BODY;
 const FFont *F_TITLE = &FONT_TITLE;
 
-static inline int clip(int *x, int *y, int *w, int *h)
+static inline int clip(const Surf *s, int *x, int *y, int *w, int *h)
 {
     if (*x < 0) {
         *w += *x;
@@ -27,8 +27,8 @@ static inline int clip(int *x, int *y, int *w, int *h)
         *h += *y;
         *y = 0;
     }
-    if (*x + *w > GW) *w = GW - *x;
-    if (*y + *h > GH) *h = GH - *y;
+    if (*x + *w > s->w) *w = s->w - *x;
+    if (*y + *h > s->h) *h = s->h - *y;
     return *w > 0 && *h > 0;
 }
 
@@ -42,7 +42,7 @@ void gfx_fill(Surf *s, int x, int y, int w, int h, Col c)
 #ifdef DSFL_SIM
     sim_text_clear(s, x, y, w, h);
 #endif
-    if (!clip(&x, &y, &w, &h)) return;
+    if (!clip(s, &x, &y, &w, &h)) return;
     uint32_t c2 = (uint32_t)c | ((uint32_t)c << 16);
     for (int j = 0; j < h; j++) {
         Col *p = s->px + (y + j) * GW + x;
@@ -108,14 +108,14 @@ static inline Col mix_pre(Col a, int br, int bg, int bb, int a16)
 
 void gfx_pixel_blend(Surf *s, int x, int y, Col c, int a16)
 {
-    if ((unsigned)x >= GW || (unsigned)y >= GH || a16 <= 0) return;
+    if ((unsigned)x >= (unsigned)s->w || (unsigned)y >= (unsigned)s->h || a16 <= 0) return;
     Col *p = s->px + y * GW + x;
     *p = a16 >= 16 ? c : mix_pre(*p, c & 31, (c >> 5) & 31, (c >> 10) & 31, a16);
 }
 
 void gfx_blend(Surf *s, int x, int y, int w, int h, Col c, int a16)
 {
-    if (!clip(&x, &y, &w, &h)) return;
+    if (!clip(s, &x, &y, &w, &h)) return;
     int br = c & 31, bg = (c >> 5) & 31, bb = (c >> 10) & 31;
     for (int j = 0; j < h; j++) {
         Col *p = s->px + (y + j) * GW + x;
@@ -159,7 +159,7 @@ static void draw_glyph(Surf *s, const FFont *f, const FGlyph *g, int x, int y, C
 {
     const uint8_t *bits = f->bits + g->off;
     int gx = x + g->x, gy = y + g->y, br = c & 31, bgc = (c >> 5) & 31, bb = (c >> 10) & 31;
-    int inside = gx >= 0 && gy >= 0 && gx + g->w <= GW && gy + g->h <= GH;
+    int inside = gx >= 0 && gy >= 0 && gx + g->w <= s->w && gy + g->h <= s->h;
     int n = 0;
     int thr = (f == &FONT_SMALL && g == glyph(f, '8')) ? 10 : 7;
     if (s_textMap && !s_crisp) {
@@ -169,7 +169,7 @@ static void draw_glyph(Surf *s, const FFont *f, const FGlyph *g, int x, int y, C
             for (int i = 0; i < g->w; i++, n++) {
                 int nib = (bits[n >> 1] >> ((n & 1) * 4)) & 15;
                 int px = gx + i, py = gy + j;
-                if (!nib || (unsigned)px >= GW || (unsigned)py >= GH) continue;
+                if (!nib || (unsigned)px >= (unsigned)s->w || (unsigned)py >= (unsigned)s->h) continue;
                 Col *d = s->px + py * GW + px;
                 *d = (Col)((nib == 15 ? fm : mix_pre(s_textMap(*d), fr, fg, fb, k_nibA[nib])) & 0x7FFF);
             }
@@ -318,7 +318,7 @@ static void draw_mask(Surf *s, int cx, int cy, int r, Col c, int ring)
     if (!m) return;
     int d = 2 * r + 3, x0 = cx - r - 1, y0 = cy - r - 1;
     int br = c & 31, bg = (c >> 5) & 31, bb = (c >> 10) & 31;
-    int inside = x0 >= 0 && y0 >= 0 && x0 + d <= GW && y0 + d <= GH;
+    int inside = x0 >= 0 && y0 >= 0 && x0 + d <= s->w && y0 + d <= s->h;
     for (int y = 0; y < d; y++) {
         Col *row = s->px + (y0 + y) * GW + x0;
         for (int x = 0; x < d; x++) {

@@ -7,9 +7,15 @@
 #include <stdlib.h>
 
 #if defined(__arm__) && !defined(DSFL_SIM)
+#if __has_include(<nds/ndstypes.h>)
 #include <nds/ndstypes.h>
+#endif
 #pragma GCC target("arm")
+#ifdef ITCM_CODE
 #define HOT ITCM_CODE
+#else
+#define HOT
+#endif
 #else
 #define HOT
 #endif

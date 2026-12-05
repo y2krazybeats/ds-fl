@@ -1,8 +1,11 @@
 build/
 *.nds
+*.3dsx
+*.cia
 *.elf
 *.map
 __pycache__/
 *.pyc
 library/
 dist/
+build3ds/

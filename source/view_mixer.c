@@ -7,15 +7,16 @@
 #include <math.h>
 #include "ui.h"
 
-#define STRIP_W 28
+#define STRIP_W SX(28)
 #define STRIP_X0 2
+#define SO ((STRIP_W - 28) / 2) // the strip's widgets are 28 px wide: centred in wider strips
 #define NAME_Y (TITLE_H + 2)
-#define KNOB_Y (TITLE_H + 30)
-#define FADER_Y0 (TITLE_H + 41)
-#define FADER_Y1 (TITLE_H + 118)
-#define VAL_Y (TITLE_H + 120)
-#define FXR_Y (TITLE_H + 133)
-#define LED_Y (TITLE_H + 150)
+#define KNOB_Y (TITLE_H + SY(30))
+#define FADER_Y0 (TITLE_H + SY(41))
+#define FADER_Y1 (TITLE_H + SY(118))
+#define VAL_Y (TITLE_H + SY(120))
+#define FXR_Y (TITLE_H + SY(133))
+#define LED_Y (TITLE_H + SY(150))
 
 enum { D_NONE, D_FADER, D_PAN };
 
@@ -43,18 +44,19 @@ static void draw_strip(App *a, Surf *s, int k)
     }
     gfx_text_c(s, F_SMALL, x, STRIP_W - 1, NAME_Y - 1, num, sel ? C_ACCENT : HEXC(0x7D888F));
     gfx_text_c(s, F_SMALL, x, STRIP_W - 1, NAME_Y + 9, nm, sel ? HEXC(0xFFFFFF) : C_TEXT);
-    if (k) gfx_knob(s, x + 13, KNOB_Y, 5, m->pan, -64, 63, 1, 0);
+    int xi = x + SO;
+    if (k) gfx_knob(s, xi + 13, KNOB_Y, 5, m->pan, -64, 63, 1, 0);
     else gfx_text_c(s, F_SMALL, x, STRIP_W - 1, KNOB_Y - 4, "OUT", C_TEXT_DIM);
 
     int pl = a->peaks[k][0] * 100 / 32767, pr = a->peaks[k][1] * 100 / 32767;
-    gfx_meter(s, x + 3, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, pl);
-    gfx_meter(s, x + 7, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, pr);
-    gfx_fill(s, x + 17, FADER_Y0 + 2, 2, FADER_Y1 - FADER_Y0, C_BORDER);
-    for (int t = 0; t <= 4; t++) gfx_hline(s, x + 14, FADER_Y0 + 2 + t * (FADER_Y1 - FADER_Y0) / 4, 2, HEXC(0x5E6A72));
+    gfx_meter(s, xi + 3, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, pl);
+    gfx_meter(s, xi + 7, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, pr);
+    gfx_fill(s, xi + 17, FADER_Y0 + 2, 2, FADER_Y1 - FADER_Y0, C_BORDER);
+    for (int t = 0; t <= 4; t++) gfx_hline(s, xi + 14, FADER_Y0 + 2 + t * (FADER_Y1 - FADER_Y0) / 4, 2, HEXC(0x5E6A72));
     int fy = fader_y(m->vol);
-    gfx_round(s, x + 12, fy, 12, 7, C_BORDER);
-    gfx_grad(s, x + 13, fy + 1, 10, 5, HEXC(0xC9D0D5), HEXC(0x8E989F));
-    gfx_hline(s, x + 13, fy + 3, 10, HEXC(0x4A545B));
+    gfx_round(s, xi + 12, fy, 12, 7, C_BORDER);
+    gfx_grad(s, xi + 13, fy + 1, 10, 5, HEXC(0xC9D0D5), HEXC(0x8E989F));
+    gfx_hline(s, xi + 13, fy + 3, 10, HEXC(0x4A545B));
 
     sprintf(b, "%d", m->vol);
     gfx_text_c(s, F_SMALL, x, STRIP_W - 1, VAL_Y, b, C_TEXT_DIM);
@@ -70,7 +72,7 @@ static void draw_strip(App *a, Surf *s, int k)
             gfx_text_c(s, F_SMALL, px, 7, FXR_Y, fxn[i], on[i] ? HEXC(0x1A1F22) : C_TEXT_DIM);
         }
     } else gfx_text_c(s, F_SMALL, x, STRIP_W - 1, FXR_Y, "FX", C_TEXT_DIM);
-    gfx_led(s, x + 13, LED_Y, 1, m->mute ? HEXC(0x7D868C) : (m->solo ? C_ACCENT : C_GREEN));
+    gfx_led(s, xi + 13, LED_Y, 1, m->mute ? HEXC(0x7D868C) : (m->solo ? C_ACCENT : C_GREEN));
 }
 
 void mixer_draw(App *a, Surf *s)
@@ -94,7 +96,7 @@ int mixer_partial(App *a, Surf *s)
         ui_rows(s, FADER_Y0, FADER_Y1 + 4);
         for (int k = 0; k <= DSFL_MIX_INSERTS; k++) {
             if (a->mixStrips & (1u << k)) continue;
-            int x = STRIP_X0 + k * STRIP_W;
+            int x = STRIP_X0 + k * STRIP_W + SO;
             gfx_meter(s, x + 3, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, a->peaks[k][0] * 100 / 32767);
             gfx_meter(s, x + 7, FADER_Y0, 3, FADER_Y1 - FADER_Y0 + 4, a->peaks[k][1] * 100 / 32767);
         }
@@ -240,7 +242,7 @@ void mixer_touch(App *a, Input *in)
             else p->mix[k].mute ^= 1;
             ui_mark_all(a);
         } else if (in->ty >= FXR_Y - 1 && in->ty < FXR_Y + 12) {
-            int i = (in->tx - STRIP_X0 - k * STRIP_W - 2) / 8;
+            int i = (in->tx - STRIP_X0 - k * STRIP_W - SO - 2) / 8;
             static const int prm[3] = { P_EQ_LO, P_MIX_SEND, P_MIX_REV };
             a->param = k ? prm[i < 0 ? 0 : i > 2 ? 2 : i] : P_CLIP_THRES;
             a->tweak = 1;

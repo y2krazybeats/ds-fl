@@ -4,16 +4,30 @@
 #include <stdint.h>
 #include "font_data.h"
 
+// GW is the row stride of every surface buffer and GH their height. BW/TW are the
+// layout widths of the bottom and top screens. DSFL_WIDE = 3DS screens (320x240, 400x240).
+#ifdef DSFL_WIDE
+#define GW 400
+#define GH 240
+#define BW 320
+#define TW 400
+#else
 #define GW 256
 #define GH 192
+#define BW 256
+#define TW 256
+#endif
 
 typedef uint16_t Col;
 #define RGBC(r, g, b) ((Col)((((r) >> 3) & 31) | ((((g) >> 3) & 31) << 5) | ((((b) >> 3) & 31) << 10) | 0x8000))
 #define HEXC(h) RGBC(((h) >> 16) & 255, ((h) >> 8) & 255, (h) & 255)
 
 typedef struct {
-    Col *px;
+    Col *px; // row stride GW
+    int w, h;
 } Surf;
+// A w x h window of s at (x, y): layouts drawn into it are offset and clipped to it.
+static inline Surf gfx_sub(const Surf *s, int x, int y, int w, int h) { return (Surf){ s->px + y * GW + x, w, h }; }
 
 extern const FFont *F_SMALL, *F_BODY, *F_TITLE;
 

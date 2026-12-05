@@ -82,13 +82,14 @@ static void bounce_progress(int pct, void *u)
 {
     (void)u;
     Surf *s = &g_bot;
-    gfx_blend(s, 0, 0, GW, GH, HEXC(0x000000), 8);
-    ui_window(s, 38, 70, 180, 52, "Rendering to audio");
-    gfx_fill(s, 48, 94, 160, 10, HEXC(0x161B1D));
-    gfx_fill(s, 48, 94, pct * 160 / 100, 10, C_ACCENT);
+    int x = (s->w - 180) / 2, y = SY(70);
+    gfx_blend(s, 0, 0, s->w, GH, HEXC(0x000000), 8);
+    ui_window(s, x, y, 180, 52, "Rendering to audio");
+    gfx_fill(s, x + 10, y + 24, 160, 10, HEXC(0x161B1D));
+    gfx_fill(s, x + 10, y + 24, pct * 160 / 100, 10, C_ACCENT);
     char b[8];
     sprintf(b, "%d%%", pct);
-    gfx_text_c(s, F_SMALL, 48, 160, 105, b, C_TEXT);
+    gfx_text_c(s, F_SMALL, x + 10, 160, y + 35, b, C_TEXT);
     ui_present(1, 0);
 }
 
@@ -569,13 +570,14 @@ static void export_progress(int pct, void *u)
 {
     (void)u;
     Surf *s = &g_bot;
-    gfx_blend(s, 0, 0, GW, GH, HEXC(0x000000), 8);
-    ui_window(s, 38, 70, 180, 52, "Exporting WAV");
-    gfx_fill(s, 48, 94, 160, 10, HEXC(0x161B1D));
-    gfx_fill(s, 48, 94, pct * 160 / 100, 10, C_ACCENT);
+    int x = (s->w - 180) / 2, y = SY(70);
+    gfx_blend(s, 0, 0, s->w, GH, HEXC(0x000000), 8);
+    ui_window(s, x, y, 180, 52, "Exporting WAV");
+    gfx_fill(s, x + 10, y + 24, 160, 10, HEXC(0x161B1D));
+    gfx_fill(s, x + 10, y + 24, pct * 160 / 100, 10, C_ACCENT);
     char b[8];
     sprintf(b, "%d%%", pct);
-    gfx_text_c(s, F_SMALL, 48, 160, 105, b, C_TEXT);
+    gfx_text_c(s, F_SMALL, x + 10, 160, y + 35, b, C_TEXT);
     ui_present(1, 0);
 }
 

@@ -7,14 +7,25 @@
 #include "audio_ds.h"
 
 #define RULER_Y TITLE_H
-#define RULER_H 10
+#define RULER_H SY(10)
 #define GRID_Y (RULER_Y + RULER_H)
-#define KROW 8
-#define NROWS 18
-#define KEY_W 24
+#define KROW SY(8)
+#define NROWS ((DOCK_Y - GRID_Y - 4) / KROW)
+#define KEY_W SX(24)
 #define GRID_X KEY_W
-#define STEP_PX 14
+#define STEP_PX ((LW - KEY_W - 8) / 16)
 #define GRID_W (16 * STEP_PX)
+#define TB ((TITLE_H - 16) / 2) // title-bar buttons: y offset (0 on the DS)
+#define CP_X SX(86) // Copy, Paste, then the tools
+#define CP_W SX(27)
+#define PS_X SX(114)
+#define PS_W SX(29)
+#define TOOL_X SX(144)
+#define TOOL_DX SX(28)
+#define OV_X TX(9) // top-screen overview
+#define OV_Y (TOP_WY + 18)
+#define OV_W (TW - 2 * OV_X)
+#define OV_H SY(54)
 
 enum { D_NONE, D_MOVE, D_RESIZE, D_KEYS, D_BOX, D_GROUP };
 enum { T_DRAW = 0, T_SLIDE, T_DEL, T_SEL, T_COUNT };
@@ -228,17 +239,17 @@ void piano_draw(App *a, Surf *s)
 {
     Project *p = &a->proj;
     char b[24];
-    ui_titlebar_to(s, "Piano", p->ch[a->sel].name, 83);
-    ui_button(s, 86, 1, 27, 13, "Copy", 0);
-    ui_button(s, 114, 1, 29, 13, "Paste", 0);
-    if (s_clipN <= 0) gfx_blend(s, 114, 1, 29, 13, C_TITLE_BOT, 8);
+    ui_titlebar_to(s, "Piano", p->ch[a->sel].name, CP_X - 3);
+    ui_button(s, CP_X, TB + 1, CP_W, 13, "Copy", 0);
+    ui_button(s, PS_X, TB + 1, PS_W, 13, "Paste", 0);
+    if (s_clipN <= 0) gfx_blend(s, PS_X, TB + 1, PS_W, 13, C_TITLE_BOT, 8);
 
     static const char *tools[T_COUNT] = { "Draw", "Slide", "Del", "Sel" };
     static const int order[T_COUNT] = { T_DRAW, T_SLIDE, T_SEL, T_DEL };
-    for (int k = 0; k < T_COUNT; k++) ui_button(s, 144 + k * 28, 1, 27, 13, tools[order[k]], a->prTool == order[k]);
+    for (int k = 0; k < T_COUNT; k++) ui_button(s, TOOL_X + k * TOOL_DX, TB + 1, TOOL_DX - 1, 13, tools[order[k]], a->prTool == order[k]);
 
-    gfx_grad(s, 0, RULER_Y, GW, RULER_H, HEXC(0x2C3439), HEXC(0x252C30));
-    gfx_hline(s, 0, RULER_Y + RULER_H - 1, GW, C_BORDER);
+    gfx_grad(s, 0, RULER_Y, s->w, RULER_H, HEXC(0x2C3439), HEXC(0x252C30));
+    gfx_hline(s, 0, RULER_Y + RULER_H - 1, s->w, C_BORDER);
     {
         int gl = grid_ticks(a->prSnap), beat = DSFL_TICKS_PER_STEP * 4;
         for (int t = 0; t < DSFL_TICKS_PER_BAR; t += gl)
@@ -267,7 +278,7 @@ void piano_draw(App *a, Surf *s)
     int gl = grid_ticks(a->prSnap);
     for (int t = 0; t <= DSFL_TICKS_PER_BAR; t += gl) {
         int x = tick_x(a, t0g + t);
-        if (x >= GW) continue;
+        if (x >= s->w) continue;
         int beat = DSFL_TICKS_PER_STEP * 4;
         Col c = t % DSFL_TICKS_PER_BAR == 0 ? C_PR_BAR : t % beat == 0 ? HEXC(0x4A5B63) : C_PR_BEAT;
         if (gl % 32 == 0 && gl % beat && t % beat) c = gfx_mix(C_PR_BEAT, HEXC(0x4A5B63), 8);
@@ -307,18 +318,18 @@ void piano_draw(App *a, Surf *s)
         int y = GRID_Y + r * KROW;
         if (key_is_black(key)) {
             gfx_fill(s, 0, y, KEY_W, KROW, KEYC(C_KEY_WHITE));
-            gfx_fill(s, 0, y + 1, 15, KROW - 2, KEYC(C_KEY_BLACK));
-            gfx_hline(s, 0, y + 1, 15, HEXC(0x3E464B));
+            gfx_fill(s, 0, y + 1, KEY_W * 15 / 24, KROW - 2, KEYC(C_KEY_BLACK));
+            gfx_hline(s, 0, y + 1, KEY_W * 15 / 24, HEXC(0x3E464B));
         } else {
             gfx_fill(s, 0, y, KEY_W, KROW, KEYC(C_KEY_WHITE));
             int k = key % 12;
             if (k == 4 || k == 11 || k == 0) gfx_hline(s, 0, y + (k == 0 ? KROW - 1 : 0), KEY_W, HEXC(0xA9B0B5));
-            if (k == 0) gfx_text_r(s, F_SMALL, KEY_W - 4, y - 2, key_name(key, b), KEYC(HEXC(0x3A4248)));
+            if (k == 0) gfx_text_r(s, F_SMALL, KEY_W - 4, y + KROW - 10, key_name(key, b), KEYC(HEXC(0x3A4248)));
         }
     }
     gfx_vline(s, KEY_W - 1, GRID_Y, NROWS * KROW, C_BORDER);
-    gfx_fill(s, 0, GRID_Y + NROWS * KROW, GW, DOCK_Y - (GRID_Y + NROWS * KROW), C_WIN_DARK);
-    ui_scrollbar(s, GRID_X + GRID_W, GRID_Y, GW - GRID_X - GRID_W, NROWS * KROW, 127 - NROWS - a->prLowKey, NROWS, 128);
+    gfx_fill(s, 0, GRID_Y + NROWS * KROW, s->w, DOCK_Y - (GRID_Y + NROWS * KROW), C_WIN_DARK);
+    ui_scrollbar(s, GRID_X + GRID_W, GRID_Y, s->w - GRID_X - GRID_W, NROWS * KROW, 127 - NROWS - a->prLowKey, NROWS, 128);
 }
 
 void piano_top(App *a, Surf *s)
@@ -326,9 +337,9 @@ void piano_top(App *a, Surf *s)
     Project *p = &a->proj;
     char t[48], v[16];
     snprintf(t, sizeof(t), "Piano roll - %s  (%s)", p->ch[a->sel].name, p->pat[p->curPat].name);
-    ui_window(s, 3, PANEL_Y + 3, 250, 150, t);
+    ui_window(s, TOP_WX, TOP_WY, TOP_WW, TOP_WH, t);
 
-    int ox = 9, oy = PANEL_Y + 21, ow = 238, oh = 54;
+    int ox = OV_X, oy = OV_Y, ow = OV_W, oh = OV_H;
     ui_panel(s, ox, oy, ow, oh);
     int len = pat_ticks(a), lo = 127, hi = 0;
     for (int i = 0; i < p->noteCount; i++) {
@@ -382,16 +393,16 @@ void piano_top(App *a, Surf *s)
         snprintf(t, sizeof(t), "%s  bar %d.%d  %s%s", key_name(sn->key, kn), sn->start / DSFL_TICKS_PER_BAR + 1,
                 sn->start % DSFL_TICKS_PER_BAR / DSFL_TICKS_PER_STEP + 1, (sn->flags & NOTE_SLIDE) ? "slide" : "note", "");
     else t[0] = 0;
-    gfx_text(s, F_SMALL, 10, oy + oh + 2, t, C_TEXT);
+    gfx_text(s, F_SMALL, ox + 1, oy + oh + 2, t, C_TEXT);
 
-    int y = PANEL_Y + 118;
+    int y = TOP_WY + TOP_WH - 35;
     sprintf(v, "%d", p->bpm);
-    ui_knob(s, 36, y, 9, "TEMPO", v, p->bpm, DSFL_BPM_MIN, DSFL_BPM_MAX, 0, a->param == P_BPM);
+    ui_knob(s, TX(36), y, 9, "TEMPO", v, p->bpm, DSFL_BPM_MIN, DSFL_BPM_MAX, 0, a->param == P_BPM);
     sprintf(v, "%d", sn ? sn->vel : 0);
-    ui_knob(s, 96, y, 9, "VEL", sn ? v : "-", sn ? sn->vel : 0, 0, 127, 0, a->param == P_NOTE_VEL);
+    ui_knob(s, TX(96), y, 9, "VEL", sn ? v : "-", sn ? sn->vel : 0, 0, 127, 0, a->param == P_NOTE_VEL);
     if (sn) sprintf(v, "%d.%d st", sn->len / DSFL_TICKS_PER_STEP, sn->len % DSFL_TICKS_PER_STEP * 10 / DSFL_TICKS_PER_STEP);
-    ui_knob(s, 156, y, 9, "LENGTH", sn ? v : "-", sn ? sn->len : 0, 0, 4 * DSFL_TICKS_PER_BAR, 0, a->param == P_NOTE_LEN);
-    ui_knob(s, 216, y, 9, "SNAP", snap_name(a->prSnap), a->prSnap, 6, 96, 0, a->param == P_SNAP);
+    ui_knob(s, TX(156), y, 9, "LENGTH", sn ? v : "-", sn ? sn->len : 0, 0, 4 * DSFL_TICKS_PER_BAR, 0, a->param == P_NOTE_LEN);
+    ui_knob(s, TX(216), y, 9, "SNAP", snap_name(a->prSnap), a->prSnap, 6, 96, 0, a->param == P_SNAP);
 }
 
 void piano_head(App *a, Surf *s)
@@ -406,7 +417,7 @@ void piano_head(App *a, Surf *s)
 void piano_top_head(App *a, Surf *s)
 {
     if (!a->tr.playing) return;
-    int ox = 9, oy = PANEL_Y + 21, ow = 238, oh = 54, len = pat_ticks(a);
+    int ox = OV_X, oy = OV_Y, ow = OV_W, oh = OV_H, len = pat_ticks(a);
     int x = ox + 1 + a->tr.step * DSFL_TICKS_PER_STEP * (ow - 2) / len;
     gfx_vline(s, x, oy + 1, oh - 2, HEXC(0xFFFFFF));
     ui_ov_rect(x, oy + 1, 1, oh - 2);
@@ -418,7 +429,7 @@ static int touch_key(App *a, int y) { return a->prLowKey + (NROWS - 1 - (y - GRI
 static int tool_at(int x)
 {
     static const int order[T_COUNT] = { T_DRAW, T_SLIDE, T_SEL, T_DEL };
-    int k = (x - 144) / 28;
+    int k = (x - TOOL_X) / TOOL_DX;
     return order[k < 0 ? 0 : k > 3 ? 3 : k];
 }
 
@@ -458,7 +469,7 @@ void piano_touch(App *a, Input *in)
     if (in->tdown) {
         a->drag = D_NONE;
         if (y < TITLE_H) {
-            if (x >= 144 && x < 256) {
+            if (x >= TOOL_X && x < LW) {
                 int t = tool_at(x);
                 if (t == T_DEL && a->prMarks) delete_marked(a);
                 else {
@@ -466,15 +477,15 @@ void piano_touch(App *a, Input *in)
                     if (t != T_SEL) pr_clear_marks(a);
                 }
                 ui_mark_all(a);
-            } else if (x >= 86 && x < 113) {
+            } else if (x >= CP_X && x < CP_X + CP_W) {
                 pr_copy(a);
                 a->dirtyBot = 1;
-            } else if (x >= 113 && x < 143) pr_paste(a);
+            } else if (x >= CP_X + CP_W && x < PS_X + PS_W) pr_paste(a);
             return;
         }
         if (y < GRID_Y) {
             if (pr_pages(a) > 1) {
-                a->prPage = (a->prPage + (x < 128 ? pr_pages(a) - 1 : 1)) % pr_pages(a);
+                a->prPage = (a->prPage + (x < LW / 2 ? pr_pages(a) - 1 : 1)) % pr_pages(a);
                 ui_mark_all(a);
             }
             return;

@@ -90,13 +90,13 @@ static void pg_buttons(App *a, Surf *s)
         static const char *rc[] = { "R+B  redo", "R+SELECT  metronome", "R+START  visualizer", "R+tap step: roll", "R+tap note: slide",
             "R+drag ruler: loop" };
         const char *const *c = L ? lc : rc;
-        gfx_fill(s, 0, 104, GW, 46, C_WIN);
+        gfx_fill(s, 0, 104, s->w, 46, C_WIN);
         for (int i = 0; i < 6; i++) gfx_text_fit(s, F_SMALL, 8 + (i / 3) * 124, 108 + (i % 3) * 13, 120, c[i], C_ACCENT);
         return;
     }
-    gfx_text_c(s, F_SMALL, 0, GW, 110, "Tap the fruit (top-left of a window) for this menu.", C_TEXT_DIM);
-    gfx_text_c(s, F_SMALL, 0, GW, 122, "The ? in the dock opens help for the screen you're on.", C_TEXT_DIM);
-    gfx_text_c(s, F_SMALL, 0, GW, 134, "L+R switches screens.  Dock: the 6 screens.", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, s->w, 110, "Tap the fruit (top-left of a window) for this menu.", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, s->w, 122, "The ? in the dock opens help for the screen you're on.", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, s->w, 134, "L+R switches screens.  Dock: the 6 screens.", C_TEXT_DIM);
 }
 
 static void pg_rack(Surf *s)
@@ -264,8 +264,8 @@ static void pg_share(Surf *s)
     box(s, 132, 36, "Wi-Fi", "page", HEXC(0x7FB7D6));
     box(s, 196, 36, "post it", "IG / TG", HEXC(0xB07AD6));
     for (int i = 0; i < 3; i++) gfx_tri(s, 59 + i * 64, 50, 6, 8, 0, C_TEXT);
-    gfx_text_c(s, F_SMALL, 0, GW, 22, "Make a beat, then share it in 4 steps", C_ACCENT);
-    gfx_text_c(s, F_SMALL, 0, GW, 80, "SONG mode exports the arrangement, PAT a seamless loop", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, s->w, 22, "Make a beat, then share it in 4 steps", C_ACCENT);
+    gfx_text_c(s, F_SMALL, 0, s->w, 80, "SONG mode exports the arrangement, PAT a seamless loop", C_TEXT_DIM);
     static const char *l[4] = { "L+X exports what's playing (PAT or SONG mode)", "The WAV and a share card land in dsfl/exports",
         "File > Wi-Fi: open the address on your laptop", "Post the card with the WAV, tag your page" };
     legend(s, l, 4);
@@ -373,7 +373,7 @@ void help_draw(App *a, Surf *s)
 int help_tick(App *a, Surf *s)
 {
     if (a->helpPage == HP_ABOUT && (a->frameNo & 1) == 0) {
-        gfx_fill(s, 0, 18, GW, 50, C_WIN);
+        gfx_fill(s, 0, 18, s->w, 50, C_WIN);
         about_title(a, s);
         ui_rows(s, 18, 68);
         return 1;

@@ -6,12 +6,13 @@
 #include "audio_ds.h"
 
 #define RULER_Y TITLE_H
-#define RULER_H 11
+#define RULER_H SY(11)
 #define TRK_Y (RULER_Y + RULER_H)
-#define TRK_H 18
-#define HDR_W 40
-#define BAR_W 19
-#define VIS_BARS 11
+#define TRK_H SY(18)
+#define HDR_W SX(40)
+#define BAR_W SX(19)
+#define VIS_BARS ((LW - HDR_W) / BAR_W)
+#define TB ((TITLE_H - 16) / 2) // title-bar buttons: y offset (0 on the DS)
 
 enum { D_NONE, D_SCROLL, D_CLIP, D_ERASE, D_RESIZE, D_RULER, D_LOOP };
 #define C_AUDIO HEXC(0x4FA7B8)
@@ -127,35 +128,36 @@ void pl_draw(App *a, Surf *s)
     Project *p = &a->proj;
     char b[24];
     ui_titlebar(s, "Playlist", NULL);
-    ui_button(s, 56, 1, 26, 13, "Draw", a->plTool == 0);
-    ui_button(s, 83, 1, 20, 13, "Del", a->plTool == 1);
-    ui_button(s, 104, 1, 20, 13, "Cut", a->plTool == 2);
-    ui_button(s, 125, 1, 30, 13, "+Wav", 0);
+    int t = TB + 1, bx = SX(170), bw = s->w - 16 - bx;
+    ui_button(s, SX(56), t, SX(83) - 1 - SX(56), 13, "Draw", a->plTool == 0);
+    ui_button(s, SX(83), t, SX(104) - 1 - SX(83), 13, "Del", a->plTool == 1);
+    ui_button(s, SX(104), t, SX(125) - 1 - SX(104), 13, "Cut", a->plTool == 2);
+    ui_button(s, SX(125), t, SX(156) - 1 - SX(125), 13, "+Wav", 0);
 
     int au = a->plBrushAudio >= 0;
     Col bc = au ? C_AUDIO : PAT_COL(p->pat[a->plBrush].color);
-    ui_button(s, 156, 1, 13, 13, NULL, 0);
-    gfx_tri(s, 160, 4, 4, 6, 1, C_TEXT);
-    gfx_round(s, 170, 1, 70, 13, C_BORDER);
-    gfx_fill(s, 171, 2, 68, 11, bc);
+    ui_button(s, SX(156), t, 13, 13, NULL, 0);
+    gfx_tri(s, SX(156) + 4, t + 3, 4, 6, 1, C_TEXT);
+    gfx_round(s, bx, t, bw, 13, C_BORDER);
+    gfx_fill(s, bx + 1, t + 1, bw - 2, 11, bc);
     if (au) {
-        for (int i = 0; i < 7; i++) gfx_vline(s, 174 + i * 2, 7 - (i * 5 % 4), 1 + (i * 5 % 4) * 2, ui_ink(bc));
+        for (int i = 0; i < 7; i++) gfx_vline(s, bx + 4 + i * 2, t + 6 - (i * 5 % 4), 1 + (i * 5 % 4) * 2, ui_ink(bc));
     }
     {
         char bn[16];
-        gfx_text(s, F_SMALL, au ? 190 : 174, 1,
-                ui_fit_name(au ? p->ch[a->plBrushAudio].name : p->pat[a->plBrush].name, au ? 48 : 62, bn, sizeof(bn)), ui_ink(bc));
+        gfx_text(s, F_SMALL, bx + (au ? 20 : 4), t,
+                ui_fit_name(au ? p->ch[a->plBrushAudio].name : p->pat[a->plBrush].name, bw - (au ? 22 : 8), bn, sizeof(bn)), ui_ink(bc));
     }
-    ui_button(s, 241, 1, 13, 13, NULL, 0);
-    gfx_tri(s, 246, 4, 4, 6, 0, C_TEXT);
+    ui_button(s, s->w - 15, t, 13, 13, NULL, 0);
+    gfx_tri(s, s->w - 10, t + 3, 4, 6, 0, C_TEXT);
 
-    gfx_grad(s, 0, RULER_Y, GW, RULER_H, HEXC(0x2C3439), HEXC(0x252C30));
-    gfx_hline(s, 0, RULER_Y + RULER_H - 1, GW, C_BORDER);
+    gfx_grad(s, 0, RULER_Y, s->w, RULER_H, HEXC(0x2C3439), HEXC(0x252C30));
+    gfx_hline(s, 0, RULER_Y + RULER_H - 1, s->w, C_BORDER);
     for (int i = 0; i < VIS_BARS; i++) {
         int bar = a->plScroll + i, x = bar_x(a, bar);
         sprintf(b, "%d", bar + 1);
-        if (x + 2 + gfx_text_w(F_SMALL, b) < GW && (bar < 99 || bar % 2 == 0))
-            gfx_text(s, F_SMALL, x + 3, RULER_Y - 2, b, (bar % 4 == 0) ? C_TEXT : C_TEXT_DIM);
+        if (x + 2 + gfx_text_w(F_SMALL, b) < s->w && (bar < 99 || bar % 2 == 0))
+            gfx_text(s, F_SMALL, x + 3, RULER_Y + RULER_H - 13, b, (bar % 4 == 0) ? C_TEXT : C_TEXT_DIM);
         gfx_vline(s, x, RULER_Y + 3, RULER_H - 4, HEXC(0x55626A));
     }
     int songBars = engine_song_bars(p);
@@ -165,7 +167,7 @@ void pl_draw(App *a, Surf *s)
     if (loop) {
         int x0 = bar_x(a, p->loopStart), x1 = bar_x(a, p->loopEnd);
         if (x0 < HDR_W) x0 = HDR_W;
-        if (x1 > GW) x1 = GW;
+        if (x1 > s->w) x1 = s->w;
         if (x1 > x0) {
             gfx_blend(s, x0, RULER_Y + 1, x1 - x0, RULER_H - 2, HEXC(0x7DD34F), 6);
             gfx_hline(s, x0, RULER_Y + RULER_H - 2, x1 - x0, C_GREEN);
@@ -179,25 +181,25 @@ void pl_draw(App *a, Surf *s)
 
     for (int t = 0; t < DSFL_PL_TRACKS; t++) {
         int y = TRK_Y + t * TRK_H;
-        gfx_fill(s, HDR_W, y, GW - HDR_W, TRK_H, (t & 1) ? C_PL_BG2 : C_PL_BG);
+        gfx_fill(s, HDR_W, y, s->w - HDR_W, TRK_H, (t & 1) ? C_PL_BG2 : C_PL_BG);
         for (int i = 0; i <= VIS_BARS; i++) {
             int bar = a->plScroll + i, x = bar_x(a, bar);
-            if (x < GW) gfx_vline(s, x, y, TRK_H, bar % 4 == 0 ? HEXC(0x55626A) : HEXC(0x434E55));
+            if (x < s->w) gfx_vline(s, x, y, TRK_H, bar % 4 == 0 ? HEXC(0x55626A) : HEXC(0x434E55));
         }
-        gfx_hline(s, HDR_W, y + TRK_H - 1, GW - HDR_W, HEXC(0x2C3439));
+        gfx_hline(s, HDR_W, y + TRK_H - 1, s->w - HDR_W, HEXC(0x2C3439));
         int muted = (p->plMute >> t) & 1;
         gfx_grad(s, 0, y, HDR_W, TRK_H, HEXC(0x4A555D), HEXC(0x3E484F));
         gfx_hline(s, 0, y + TRK_H - 1, HDR_W, C_BORDER);
         gfx_vline(s, HDR_W - 1, y, TRK_H, C_BORDER);
-        gfx_led(s, 6, y + 9, 1, muted ? HEXC(0x7D868C) : C_GREEN);
+        gfx_led(s, 6, y + TRK_H / 2, 1, muted ? HEXC(0x7D868C) : C_GREEN);
         track_name(a, t, b, sizeof(b));
-        gfx_text(s, F_SMALL, 12, y + 3, b, muted ? C_TEXT_DIM : C_TEXT);
-        if (muted) gfx_blend(s, HDR_W, y, GW - HDR_W, TRK_H - 1, HEXC(0x000000), 5);
+        gfx_text(s, F_SMALL, 12, y + (TRK_H - 12) / 2, b, muted ? C_TEXT_DIM : C_TEXT);
+        if (muted) gfx_blend(s, HDR_W, y, s->w - HDR_W, TRK_H - 1, HEXC(0x000000), 5);
     }
     if (loop) {
         for (int k = 0; k < 2; k++) {
             int x = bar_x(a, k ? p->loopEnd : p->loopStart);
-            if (x >= HDR_W && x < GW) gfx_vline(s, x, TRK_Y, DSFL_PL_TRACKS * TRK_H, HEXC(0x7DD34F));
+            if (x >= HDR_W && x < s->w) gfx_vline(s, x, TRK_Y, DSFL_PL_TRACKS * TRK_H, HEXC(0x7DD34F));
         }
     }
 
@@ -214,7 +216,7 @@ void pl_draw(App *a, Surf *s)
             w -= barOff * BAR_W;
             bars -= barOff;
         }
-        if (x + w > GW) w = GW - x;
+        if (x + w > s->w) w = s->w - x;
         int cau = (c->flags & CLIP_AUDIO) != 0;
         Col pc = cau ? C_AUDIO : PAT_COL(p->pat[c->pat].color);
         gfx_round(s, x, y, w, TRK_H - 2, gfx_mix(pc, C_BORDER, 9));
@@ -227,7 +229,7 @@ void pl_draw(App *a, Surf *s)
         }
         if (cau) {
             const int8_t *wv = audio_wave(c->pat);
-            int full = audio_bars(a, c->pat) * BAR_W - 1, off = (barOff + c->off) * BAR_W, mid = y + 11;
+            int full = audio_bars(a, c->pat) * BAR_W - 1, off = (barOff + c->off) * BAR_W, mid = y + TRK_H - 7;
             if (wv)
                 for (int j = 1; j < w - 1; j++) {
                     int bin = (off + j) * WAVE_BINS / (full ? full : 1);
@@ -263,7 +265,7 @@ void pl_draw(App *a, Surf *s)
         int gx = bar_x(a, a->dragB) + a->plGhostDX, gy = TRK_Y + a->dragC * TRK_H + 1 + a->plGhostDY;
         if (gy < TRK_Y) gy = TRK_Y;
         if (gy > TRK_Y + (DSFL_PL_TRACKS - 1) * TRK_H + 1) gy = TRK_Y + (DSFL_PL_TRACKS - 1) * TRK_H + 1;
-        int cx0 = gx < HDR_W ? HDR_W : gx, cx1 = gx + w > GW ? GW : gx + w;
+        int cx0 = gx < HDR_W ? HDR_W : gx, cx1 = gx + w > s->w ? s->w : gx + w;
         if (cx1 > cx0) {
             Col pc = (c->flags & CLIP_AUDIO) ? C_AUDIO : PAT_COL(p->pat[c->pat].color);
             gfx_blend(s, cx0, gy, cx1 - cx0, TRK_H - 2, pc, 9);
@@ -276,23 +278,23 @@ void pl_draw(App *a, Surf *s)
         }
     }
 
-    gfx_fill(s, 0, TRK_Y + DSFL_PL_TRACKS * TRK_H, GW, DOCK_Y - (TRK_Y + DSFL_PL_TRACKS * TRK_H), C_WIN_DARK);
+    gfx_fill(s, 0, TRK_Y + DSFL_PL_TRACKS * TRK_H, s->w, DOCK_Y - (TRK_Y + DSFL_PL_TRACKS * TRK_H), C_WIN_DARK);
 }
 
 void pl_head(App *a, Surf *s)
 {
     if (!a->tr.playing || !a->proj.songMode) return;
     int x = bar_x(a, a->tr.bar) + (a->tr.step % 16) * BAR_W / 16;
-    if (x < HDR_W || x >= GW) return;
+    if (x < HDR_W || x >= s->w) return;
     gfx_vline(s, x, TRK_Y, DSFL_PL_TRACKS * TRK_H, C_ACCENT);
     gfx_tri(s, x - 3, RULER_Y + 1, 7, 5, 2, C_ACCENT);
     ui_ov_rect(x - 3, RULER_Y + 1, 7, TRK_Y + DSFL_PL_TRACKS * TRK_H - RULER_Y - 1);
 }
 
-#define OV_X 9
-#define OV_Y (PANEL_Y + 20)
-#define OV_W 238
-#define OV_H 84
+#define OV_X TX(9)
+#define OV_Y (TOP_WY + 17)
+#define OV_W (TW - 2 * OV_X)
+#define OV_H SY(84)
 
 void pl_top_head(App *a, Surf *s)
 {
@@ -312,11 +314,11 @@ void pl_top(App *a, Surf *s)
     int secs = bars * 4 * 60 / (p->bpm ? p->bpm : 140);
     if (bars) snprintf(t, sizeof(t), "Song  %d bars  %d:%02d", bars, secs / 60, secs % 60);
     else snprintf(t, sizeof(t), "Song  (empty)");
-    ui_window(s, 3, PANEL_Y + 3, 250, 150, t);
+    ui_window(s, TOP_WX, TOP_WY, TOP_WW, TOP_WH, t);
     const char *mode = p->songMode ? "SONG" : "PAT";
     int mw = gfx_text_w(F_SMALL, mode) + 8;
-    gfx_round(s, 248 - mw, PANEL_Y + 5, mw, 10, p->songMode ? C_ACCENT : HEXC(0x56626A));
-    gfx_text(s, F_SMALL, 252 - mw, PANEL_Y + 4, mode, p->songMode ? HEXC(0x1A1F22) : C_TEXT);
+    gfx_round(s, TW - 8 - mw, TOP_WY + 2, mw, 10, p->songMode ? C_ACCENT : HEXC(0x56626A));
+    gfx_text(s, F_SMALL, TW - 4 - mw, TOP_WY + 1, mode, p->songMode ? HEXC(0x1A1F22) : C_TEXT);
 
     ui_panel(s, OV_X, OV_Y, OV_W, OV_H);
     int span = bars > 16 ? ((bars + 7) / 8) * 8 : 16, th = (OV_H - 2) / DSFL_PL_TRACKS;
@@ -340,7 +342,7 @@ void pl_top(App *a, Surf *s)
     if (vx1 > OV_X + OV_W - 1) vx1 = OV_X + OV_W - 1;
     gfx_rect(s, vx0, OV_Y + 1, vx1 - vx0, OV_H - 2, gfx_mix(C_ACCENT, C_LCD_BG, 6));
 
-    int ty = OV_Y + OV_H + 6, tw = 76, th2 = 38;
+    int ty = OV_Y + OV_H + 6, tw = (OV_W - 10) / 3, th2 = SY(38);
     for (int k = 0; k < 3; k++) {
         int tx = OV_X + k * (tw + 5), foc = a->plFocus == k + 1 && k < 2;
         gfx_round(s, tx, ty, tw, th2, foc ? C_ACCENT : C_BORDER);
@@ -350,16 +352,16 @@ void pl_top(App *a, Surf *s)
         gfx_text(s, F_SMALL, tx + 5, ty + 1, lab[k], k < 2 ? (foc ? C_ACCENT : C_TEXT_DIM) : gfx_mix(ui_ink(bg), bg, 5));
         if (k == 0) snprintf(t, sizeof(t), "%d", p->bpm);
         else if (k == 1) snprintf(t, sizeof(t), "%d%%", p->swing);
-        if (k < 2) gfx_text_c(s, F_TITLE, tx, tw, ty + 14, t, foc ? HEXC(0xFFC27A) : C_ACCENT);
+        if (k < 2) gfx_text_c(s, F_TITLE, tx, tw, ty + th2 / 2 - 5, t, foc ? HEXC(0xFFC27A) : C_ACCENT);
         else {
             char nm[16];
-            gfx_text_c(s, F_BODY, tx, tw, ty + 17,
+            gfx_text_c(s, F_BODY, tx, tw, ty + th2 / 2 - 2,
                     ui_fit_name(a->plBrushAudio >= 0 ? p->ch[a->plBrushAudio].name : p->pat[a->plBrush].name, tw - 8, nm, sizeof(nm)),
                     ui_ink(bg));
         }
         if (foc) {
-            gfx_tri(s, tx + tw - 12, ty + 15, 7, 4, 3, C_ACCENT);
-            gfx_tri(s, tx + tw - 12, ty + 26, 7, 4, 2, C_ACCENT);
+            gfx_tri(s, tx + tw - 12, ty + th2 / 2 - 4, 7, 4, 3, C_ACCENT);
+            gfx_tri(s, tx + tw - 12, ty + th2 / 2 + 7, 7, 4, 2, C_ACCENT);
         }
     }
 }
@@ -429,22 +431,22 @@ void pl_touch(App *a, Input *in)
             a->dirtyTop = 1;
         }
         if (y < TITLE_H) {
-            if (x >= 54 && x < 83) a->plTool = 0;
-            else if (x >= 83 && x < 104) a->plTool = 1;
-            else if (x >= 104 && x < 125) {
+            if (x >= SX(56) - 2 && x < SX(83)) a->plTool = 0;
+            else if (x >= SX(83) && x < SX(104)) a->plTool = 1;
+            else if (x >= SX(104) && x < SX(125)) {
                 a->plTool = 2;
                 app_status(a, "Cut: tap a clip where it should split");
-            } else if (x >= 125 && x < 155) {
+            } else if (x >= SX(125) && x < SX(156) - 1) {
                 a->brTarget = 1;
                 act_set_view(a, VIEW_BROWSER);
                 app_status(a, "Pick a WAV to drop on the playlist");
-            } else if (x >= 155 && x < 170) {
+            } else if (x >= SX(156) - 1 && x < SX(170)) {
                 a->plBrushAudio = -1;
                 a->plBrush = (a->plBrush + DSFL_PATTERNS - 1) % DSFL_PATTERNS;
-            } else if (x >= 240) {
+            } else if (x >= LW - 16) {
                 a->plBrushAudio = -1;
                 a->plBrush = (a->plBrush + 1) % DSFL_PATTERNS;
-            } else if (x >= 170 && x < 240 && a->plBrushAudio < 0) act_set_pattern(a, a->plBrush);
+            } else if (x >= SX(170) && x < LW - 16 && a->plBrushAudio < 0) act_set_pattern(a, a->plBrush);
             ui_mark_all(a);
             return;
         }

@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include "ui.h"
+#include "skin.h"
 
 u16 VRAM_A[256 * 192];
 static u16 s_topVram[256 * 256];
@@ -175,8 +177,9 @@ void keysSetRepeat(u8 a, u8 b)
 }
 void touchRead(touchPosition *d)
 {
-    d->px = (u16)tx;
-    d->py = (u16)ty;
+    // the script taps DS coordinates; the wide layout scales them like the screens
+    d->px = (u16)(tx * BW / 256);
+    d->py = (u16)(ty * GH / 192);
 }
 
 void soundEnable(void) {}
@@ -201,8 +204,22 @@ void DC_FlushRange(const void *b, u32 s)
 }
 bool fatInitDefault(void) { return true; }
 void defaultExceptionHandler(void) {}
+#ifdef DSFL_WIDE
+static int s_mainOnTop; // as on the 3DS (nds3ds.c): Syrum's swap puts g_bot, 400 wide, on top
+void lcdMainOnBottom(void)
+{
+    s_mainOnTop = 0;
+    g_bot.w = BW;
+}
+void lcdMainOnTop(void)
+{
+    s_mainOnTop = 1;
+    g_bot.w = TW;
+}
+#else
 void lcdMainOnBottom(void) {}
 void lcdMainOnTop(void) {}
+#endif
 void videoSetMode(u32 m) { (void)m; }
 void videoSetModeSub(u32 m) { (void)m; }
 void vramSetBankA(VRAM_A_TYPE a) { (void)a; }
@@ -271,8 +288,21 @@ static FILE *s_ovLog;
 static char s_ovSeen[400][96];
 static int s_ovSeenN;
 static const char *next_shot_name(void);
+// A gfx_sub window of a screen: track its text on the screen itself, in screen coordinates.
+static const void *norm(const void *sv, int *x, int *y)
+{
+    const Surf *s = sv, *b = s->px >= g_top.px && s->px < g_top.px + GW * GH   ? &g_top
+                             : s->px >= g_bot.px && s->px < g_bot.px + GW * GH ? &g_bot
+                                                                               : NULL;
+    if (!b) return sv;
+    long o = s->px - b->px;
+    *x += (int)(o % GW);
+    *y += (int)(o / GW);
+    return b;
+}
 void sim_text_clear(const void *s, int x, int y, int w, int h)
 {
+    s = norm(s, &x, &y);
     int j = 0;
     for (int i = 0; i < s_ntb; i++) {
         TxtBox *b = &s_tb[i];
@@ -285,6 +315,7 @@ void sim_text_clear(const void *s, int x, int y, int w, int h)
 }
 void sim_overlay(const void *s, int x, int y, int w, int h)
 {
+    s = norm(s, &x, &y);
     int j = 0;
     for (int i = 0; i < s_ntb; i++) {
         TxtBox *b = &s_tb[i];
@@ -307,6 +338,7 @@ static void ov_log(const TxtBox *b, const char *t, int x, int y)
 static void add_box(const void *s, int x, int y, int w, int h, const char *t, int obj)
 {
     if (w <= 0 || h <= 0) return;
+    s = norm(s, &x, &y);
     for (int i = 0; i < s_ntb; i++) {
         TxtBox *b = &s_tb[i];
         if (b->s != s || (b->obj && obj)) continue;
@@ -336,6 +368,39 @@ static void put_px(FILE *f, u16 c)
     fputc(((c >> 5) & 31) * 255 / 31, f);
     fputc(((c >> 10) & 31) * 255 / 31, f);
 }
+#ifdef DSFL_WIDE
+// ui_ds.c is left out: the dump reads the surfaces themselves (top 400 wide, bottom 320).
+void ui_init(void) {}
+void ui_present(int bot, int top)
+{
+    int y0[2], y1[2];
+    if (bot) ui_take_bands(0, y0, y1);
+    if (top) ui_take_bands(1, y0, y1);
+}
+static void dump_surf(FILE *f, const Surf *s, int x0, int w)
+{
+    static u16 row[GW];
+    for (int y = 0; y < GH; y++) {
+        const u16 *p = s->px + y * GW;
+        if (skin_apply(p, row, GW)) p = row;
+        for (int x = 0; x < TW; x++) put_px(f, x < w ? p[x0 + x] : 0);
+    }
+}
+static void dump(const char *name)
+{
+    char p[128];
+    snprintf(p, sizeof(p), "/tmp/sim/%s.ppm", name);
+    FILE *f = fopen(p, "wb");
+    fprintf(f, "P6 %d %d 255\n", TW, GH * 2 + 4);
+    // the two screens as the 3DS shows them (ui_3ds.c)
+    if (s_mainOnTop) dump_surf(f, &g_bot, 0, g_bot.w);
+    else dump_surf(f, &g_top, 0, TW);
+    for (int i = 0; i < TW * 4; i++) put_px(f, 0);
+    if (s_mainOnTop) dump_surf(f, &g_top, (TW - BW) / 2, BW);
+    else dump_surf(f, &g_bot, 0, BW);
+    fclose(f);
+}
+#else
 static void dump(const char *name)
 {
     char p[128];
@@ -347,6 +412,7 @@ static void dump(const char *name)
     for (int i = 0; i < 256 * 192; i++) put_px(f, VRAM_A[i]);
     fclose(f);
 }
+#endif
 
 static void put16(FILE *f, int v)
 {

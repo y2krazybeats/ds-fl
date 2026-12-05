@@ -16,6 +16,19 @@ ships with, the following third-party pieces. Their full license texts are in `l
 | [Inter](https://github.com/rsms/inter) | the UI font, rasterised into `source/font_data.h` and `source/syrum/fonts.h`, and used by the Wi-Fi page | SIL Open Font License 1.1 | `licenses/Inter-OFL-1.1.txt` |
 | [Montserrat](https://github.com/JulietaUla/Montserrat) | the Syrum wordmark, rasterised into `source/syrum/fonts.h` | SIL Open Font License 1.1 | `licenses/Montserrat-OFL-1.1.txt` |
 
+## Linked into DS-FL.cia and DS-FL.3dsx (3DS)
+
+The 3DS build uses the same sources and the same fonts as above, minus the DS libraries, plus:
+
+| Component | Use | License | Text |
+|---|---|---|---|
+| [libctru](https://github.com/devkitPro/libctru) | 3DS system library (graphics, input, sound, SD card, sockets) | Zlib | `licenses/libctru.txt` |
+| [newlib](https://sourceware.org/newlib/) (as shipped with devkitARM) | C library | BSD-style and other permissive licenses | `licenses/newlib.txt` |
+
+The `.cia` also carries the General MIDI bank below and the drum kits, the same data as the DSi download.
+Its HOME Menu assets come from this repo: `platform/3ds/icon.png` and `banner.png` are made from `icon.bmp`
+(the banner text is set in DejaVu Sans Bold), and `banner.wav` is the kick and snare from `assets/kit`.
+
 ## Shipped as data (release download only)
 
 | Component | Use | License | Text |

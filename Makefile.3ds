@@ -1,0 +1,44 @@
+# Native 3DS build (libctru). Same sources as the DS build; the DS API comes from
+# tests/stubs + platform/3ds/nds3ds.c. Usage: make -f Makefile.3ds
+# tools/package_3ds.sh runs this in the devkitpro/devkitarm Docker image, then makes the .cia.
+ifeq ($(strip $(DEVKITARM)),)
+$(error DEVKITARM not set: install devkitPro 3ds-dev or use tools/package_3ds.sh)
+endif
+include $(DEVKITARM)/base_tools
+
+TARGET  := DS-FL
+BUILD   := build3ds
+ROMFS   := $(BUILD)/romfs
+P3      := platform/3ds
+SRCS    := $(filter-out source/ui_ds.c,$(wildcard source/*.c source/syrum/*.c $(P3)/*.c))
+OBJS    := $(SRCS:%.c=$(BUILD)/obj/%.o)
+
+ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+CFLAGS  := -std=gnu11 -g -O2 -MMD -MP -Wall -Wno-format-truncation -mword-relocations -ffunction-sections $(ARCH) \
+           -D__3DS__ -DDSFL_3DS -DDSFL_WIDE -Itests/stubs -Isource -I$(DEVKITPRO)/libctru/include
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map
+LIBS    := -L$(DEVKITPRO)/libctru/lib -lctru -lm
+
+.PHONY: all clean
+all: $(TARGET).3dsx
+
+$(BUILD)/obj/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/$(TARGET).elf: $(OBJS)
+	$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
+
+$(BUILD)/$(TARGET).smdh: $(P3)/icon.png
+	smdhtool --create "DS-FL" "Pocket beat lab" "y2krazy" $< $@
+
+$(ROMFS):
+	@mkdir -p $@
+
+$(TARGET).3dsx: $(BUILD)/$(TARGET).elf $(BUILD)/$(TARGET).smdh | $(ROMFS)
+	3dsxtool $< $@ --smdh=$(BUILD)/$(TARGET).smdh --romfs=$(ROMFS)
+
+-include $(OBJS:.o=.d)
+
+clean:
+	rm -rf $(BUILD) $(TARGET).3dsx $(TARGET).cia

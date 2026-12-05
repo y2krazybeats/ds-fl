@@ -11,15 +11,23 @@
 #include "logo_data.h"
 
 static Col s_botPx[GW * GH], s_topPx[GW * GH];
-Surf g_bot = { s_botPx }, g_top = { s_topPx };
+Surf g_bot = { s_botPx, BW, GH }, g_top = { s_topPx, TW, GH };
+#ifdef DSFL_WIDE
+int g_lw = BW;
+#endif
+// Which screen buffer a surface (or a gfx_sub window of it) draws into: 1 = top.
+static int scr_of(const Surf *s) { return s->px >= s_topPx && s->px < s_topPx + GW * GH; }
+static Col *base_of(const Surf *s) { return scr_of(s) ? s_topPx : s_botPx; }
 
 void ui_mark_all(App *a) { a->dirtyBot = a->dirtyTop = 1; }
 
 static int s_bn[2], s_b0[2][2], s_b1[2][2];
 void ui_rows(const Surf *s, int y0, int y1)
 {
-    int k = s == &g_top;
+    int k = scr_of(s), oy = (int)(s->px - base_of(s)) / GW;
     if (y1 <= y0) return;
+    y0 += oy;
+    y1 += oy;
     for (int i = 0; i < s_bn[k]; i++)
         if (y0 <= s_b1[k][i] + 8 && y1 >= s_b0[k][i] - 8) {
             if (y0 < s_b0[k][i]) s_b0[k][i] = y0;
@@ -75,18 +83,19 @@ int key_is_black(int key)
     return k == 1 || k == 3 || k == 6 || k == 8 || k == 10;
 }
 
-void ui_titlebar(Surf *s, const char *title, const char *sub) { ui_titlebar_to(s, title, sub, GW - 4); }
+void ui_titlebar(Surf *s, const char *title, const char *sub) { ui_titlebar_to(s, title, sub, s->w - 4); }
 
 void ui_titlebar_to(Surf *s, const char *title, const char *sub, int right)
 {
-    gfx_grad(s, 0, 0, GW, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
-    gfx_hline(s, 0, 0, GW, C_HILITE);
-    gfx_hline(s, 0, TITLE_H - 1, GW, C_BORDER);
-    ui_fruit(s, 1, 1);
-    int w = gfx_text(s, F_BODY, 16, 2, title, C_TEXT);
+    int ty = (TITLE_H - 16) / 2;
+    gfx_grad(s, 0, 0, s->w, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
+    gfx_hline(s, 0, 0, s->w, C_HILITE);
+    gfx_hline(s, 0, TITLE_H - 1, s->w, C_BORDER);
+    ui_fruit(s, 1, ty + 1);
+    int w = gfx_text(s, F_BODY, 16, ty + 2, title, C_TEXT);
     int sx = 16 + w + 6, sw = right - sx;
-    if (sw > 120) sw = 120;
-    if (sub && *sub && sw > 8) gfx_text_fit(s, F_SMALL, sx, 3, sw, sub, C_TEXT);
+    if (sw > SX(120)) sw = SX(120);
+    if (sub && *sub && sw > 8) gfx_text_fit(s, F_SMALL, sx, ty + 3, sw, sub, C_TEXT);
 }
 
 void ui_button(Surf *s, int x, int y, int w, int h, const char *label, int active)
@@ -162,7 +171,8 @@ void ui_fruit(Surf *s, int x, int y)
     for (int j = 0; j < ICON_H; j++)
         for (int i = 0; i < ICON_W; i++) {
             uint16_t c = k_icon[j * ICON_W + i];
-            if ((c & 0x8000) && (unsigned)(x + i) < GW && (unsigned)(y + j) < GH) s->px[(y + j) * GW + x + i] = (Col)c;
+            if ((c & 0x8000) && (unsigned)(x + i) < (unsigned)s->w && (unsigned)(y + j) < (unsigned)s->h)
+                s->px[(y + j) * GW + x + i] = (Col)c;
         }
 }
 
@@ -227,10 +237,10 @@ void ui_info(Surf *s, int y, const char *left, Col lc, const char *right)
 
 void ui_deck(Surf *s, int cy)
 {
-    int y = cy - KC_UP - 1, h = 2 * KC_UP + 3;
-    gfx_fill(s, COL_X, y, COL_W, h, C_WIN_DARK);
-    gfx_hline(s, COL_X, y, COL_W, C_BORDER);
-    gfx_hline(s, COL_X, y + h - 1, COL_W, HEXC(0x46515A));
+    int y = cy - KC_UP - 1, h = 2 * KC_UP + 3, x = s->w * 8 / 256, w = s->w - 2 * x; // the window's column
+    gfx_fill(s, x, y, w, h, C_WIN_DARK);
+    gfx_hline(s, x, y, w, C_BORDER);
+    gfx_hline(s, x, y + h - 1, w, HEXC(0x46515A));
 }
 
 int ui_top_page(const App *a, const int *prm, int n, int cols)
@@ -262,7 +272,7 @@ int ui_top_knobs(App *a, Surf *s, const int *prm, const char *const *lab, int n,
     }
     if (pages > 1) {
         for (int p = 0; p < pages; p++)
-            gfx_round(s, 128 - pages * 4 + p * 8 + 1, TOP_WY + TOP_WH - 4, 6, 2, p == page ? C_ACCENT : HEXC(0x56626A));
+            gfx_round(s, TW / 2 - pages * 4 + p * 8 + 1, TOP_WY + TOP_WH - 4, 6, 2, p == page ? C_ACCENT : HEXC(0x56626A));
     }
     return pages;
 }
@@ -343,27 +353,28 @@ static void dock_icon(Surf *s, View v, int cx, int cy, Col c)
     }
 }
 
-#define DOCK_BW 36
+#define DOCK_BW SX(36)
 #define DOCK_N 6
-#define DOCK_HELP_X 238
+#define DOCK_HELP_X SX(238)
+#define DOCK_CY (DOCK_Y + DOCK_H / 2)
 static const View k_dockOrder[DOCK_N] = { VIEW_PLAYLIST, VIEW_RACK, VIEW_PIANO, VIEW_PADS, VIEW_MIXER, VIEW_BROWSER };
 
 static int swapped(const App *a);
 static void web_foot(Surf *s)
 {
-    gfx_fill(s, 0, DOCK_Y, GW, GH - DOCK_Y, HEXC(0x22292D));
-    gfx_hline(s, 0, DOCK_Y, GW, C_BORDER);
+    gfx_fill(s, 0, DOCK_Y, s->w, GH - DOCK_Y, HEXC(0x22292D));
+    gfx_hline(s, 0, DOCK_Y, s->w, C_BORDER);
 }
 
 static void draw_dock(App *a, Surf *s)
 {
-    gfx_grad(s, 0, DOCK_Y, GW, DOCK_H, HEXC(0x3E4850), HEXC(0x2F373C));
-    gfx_hline(s, 0, DOCK_Y, GW, C_BORDER);
+    gfx_grad(s, 0, DOCK_Y, s->w, DOCK_H, HEXC(0x3E4850), HEXC(0x2F373C));
+    gfx_hline(s, 0, DOCK_Y, s->w, C_BORDER);
     for (int i = 0; i < DOCK_N; i++) {
         int x = i * DOCK_BW, active = a->view == k_dockOrder[i];
         if (active) { gfx_grad(s, x + 1, DOCK_Y + 1, DOCK_BW - 1, DOCK_H - 1, HEXC(0x56626A), HEXC(0x434D54)); }
         if (i) gfx_vline(s, x, DOCK_Y + 3, DOCK_H - 6, HEXC(0x262D31));
-        dock_icon(s, k_dockOrder[i], x + DOCK_BW / 2, DOCK_Y + 9, active ? C_TEXT : C_TEXT_DIM);
+        dock_icon(s, k_dockOrder[i], x + DOCK_BW / 2, DOCK_CY, active ? C_TEXT : C_TEXT_DIM);
     }
     int x = DOCK_N * DOCK_BW;
     gfx_vline(s, x, DOCK_Y + 3, DOCK_H - 6, HEXC(0x262D31));
@@ -371,12 +382,13 @@ static void draw_dock(App *a, Surf *s)
     if (sw) gfx_grad(s, x + 1, DOCK_Y + 1, DOCK_HELP_X - x - 1, DOCK_H - 1, HEXC(0x6A5638), HEXC(0x4E3F2A));
     Col c = sw ? C_ACCENT : C_TEXT_DIM;
     int cx = x + (DOCK_HELP_X - x) / 2 + 1;
-    gfx_ring(s, DOCK_HELP_X + 9, DOCK_Y + 9, 5, a->tut ? C_ACCENT : HEXC(0x6E7A82));
-    gfx_text_c(s, F_SMALL, DOCK_HELP_X + 4, 11, DOCK_Y + 3, "?", a->tut ? C_ACCENT : HEXC(0x8E989F));
-    gfx_round_rect(s, cx - 8, DOCK_Y + 3, 10, 6, c);
-    gfx_round_rect(s, cx - 2, DOCK_Y + 9, 10, 6, c);
-    gfx_tri(s, cx + 5, DOCK_Y + 3, 4, 3, 3, c);
-    gfx_tri(s, cx - 9, DOCK_Y + 12, 4, 3, 2, c);
+    int hx = (DOCK_HELP_X + s->w) / 2 - 9; // DS: 238
+    gfx_ring(s, hx + 9, DOCK_CY, 5, a->tut ? C_ACCENT : HEXC(0x6E7A82));
+    gfx_text_c(s, F_SMALL, hx + 4, 11, DOCK_CY - 6, "?", a->tut ? C_ACCENT : HEXC(0x8E989F));
+    gfx_round_rect(s, cx - 8, DOCK_CY - 6, 10, 6, c);
+    gfx_round_rect(s, cx - 2, DOCK_CY, 10, 6, c);
+    gfx_tri(s, cx + 5, DOCK_CY - 6, 4, 3, 3, c);
+    gfx_tri(s, cx - 9, DOCK_CY + 3, 4, 3, 2, c);
 }
 
 static int dock_hit(int x)
@@ -386,63 +398,76 @@ static int dock_hit(int x)
     return i >= DOCK_N ? -1 : (int)k_dockOrder[i];
 }
 
+// Drawn on the top screen, and on the bottom one in tweak mode: buttons keep their size,
+// their x scales with the surface (TB_X). tweak_touch hit-tests the same positions.
+#define TB_X(w, v) ((v) * (w) / 256)
+#define TB_Y ((TOOLBAR_H - 16) / 2)
 static void draw_toolbar(App *a, Surf *s)
 {
     Project *p = &a->proj;
     char b[32];
-    gfx_grad(s, 0, 0, GW, TOOLBAR_H, HEXC(0x4D5961), HEXC(0x38424A));
-    gfx_hline(s, 0, 0, GW, HEXC(0x5E6A72));
-    gfx_hline(s, 0, TOOLBAR_H - 1, GW, C_BORDER);
+    int y = TB_Y, x;
+    gfx_grad(s, 0, 0, s->w, TOOLBAR_H, HEXC(0x4D5961), HEXC(0x38424A));
+    gfx_hline(s, 0, 0, s->w, HEXC(0x5E6A72));
+    gfx_hline(s, 0, TOOLBAR_H - 1, s->w, C_BORDER);
 
-    ui_button(s, 2, 3, 22, 16, "PAT", !p->songMode);
-    ui_button(s, 25, 3, 22, 16, "SNG", p->songMode);
+    ui_button(s, TB_X(s->w, 2), y, 22, 16, "PAT", !p->songMode);
+    ui_button(s, TB_X(s->w, 25), y, 22, 16, "SNG", p->songMode);
 
     int playing = a->tr.playing;
-    ui_button(s, 50, 3, 18, 16, NULL, playing);
+    x = TB_X(s->w, 50);
+    ui_button(s, x, y, 18, 16, NULL, playing);
     if (playing) {
-        gfx_fill(s, 55, 7, 3, 8, C_PLAY);
-        gfx_fill(s, 60, 7, 3, 8, C_PLAY);
-    } else gfx_tri(s, 56, 6, 7, 10, 0, C_PLAY);
-    ui_button(s, 69, 3, 18, 16, NULL, 0);
-    gfx_fill(s, 74, 7, 8, 8, playing ? C_TEXT_DIM : C_TEXT);
-    ui_button(s, 88, 3, 18, 16, NULL, p->metro);
+        gfx_fill(s, x + 5, y + 4, 3, 8, C_PLAY);
+        gfx_fill(s, x + 10, y + 4, 3, 8, C_PLAY);
+    } else gfx_tri(s, x + 6, y + 3, 7, 10, 0, C_PLAY);
+    x = TB_X(s->w, 69);
+    ui_button(s, x, y, 18, 16, NULL, 0);
+    gfx_fill(s, x + 5, y + 4, 8, 8, playing ? C_TEXT_DIM : C_TEXT);
+    x = TB_X(s->w, 88);
+    ui_button(s, x, y, 18, 16, NULL, p->metro);
     {
         Col mc = p->metro ? C_ACCENT : C_TEXT_DIM;
-        gfx_line(s, 93, 16, 97, 6, mc);
-        gfx_line(s, 101, 16, 97, 6, mc);
-        gfx_hline(s, 93, 16, 9, mc);
-        gfx_line(s, 97, 13, 101, 8, mc);
+        gfx_line(s, x + 5, y + 13, x + 9, y + 3, mc);
+        gfx_line(s, x + 13, y + 13, x + 9, y + 3, mc);
+        gfx_hline(s, x + 5, y + 13, 9, mc);
+        gfx_line(s, x + 9, y + 10, x + 13, y + 5, mc);
     }
 
-    gfx_round(s, 109, 3, 56, 16, C_BORDER);
-    gfx_fill(s, 110, 4, 54, 14, (a->tweak && a->param == P_BPM) ? HEXC(0x2A1F12) : C_LCD_BG);
+    x = TB_X(s->w, 109);
+    gfx_round(s, x, y, 56, 16, C_BORDER);
+    gfx_fill(s, x + 1, y + 1, 54, 14, (a->tweak && a->param == P_BPM) ? HEXC(0x2A1F12) : C_LCD_BG);
     sprintf(b, "%d", p->bpm);
     int wInt = gfx_text_w(F_TITLE, b), il, ir, dl, dr;
     gfx_text_ink(F_TITLE, b, &il, &ir);
     gfx_text_ink(F_SMALL, ".000", &dl, &dr);
-    int tx = 110 + (54 - (wInt + dr - il)) / 2 - il, base = 16;
+    int tx = x + 1 + (54 - (wInt + dr - il)) / 2 - il, base = y + 13;
     Col tc = (a->param == P_BPM || (a->view == VIEW_PLAYLIST && a->plFocus == 1)) ? HEXC(0xFFC27A) : C_ACCENT;
     gfx_text(s, F_TITLE, tx, base - F_TITLE->ascent, b, tc);
     gfx_text(s, F_SMALL, tx + wInt, base - F_SMALL->ascent, ".000", gfx_mix(C_ACCENT, C_LCD_BG, 6));
 
-    gfx_round(s, 166, 3, 32, 16, C_BORDER);
-    gfx_fill(s, 167, 4, 30, 14, C_LCD_BG);
+    x = TB_X(s->w, 166);
+    gfx_round(s, x, y, 32, 16, C_BORDER);
+    gfx_fill(s, x + 1, y + 1, 30, 14, C_LCD_BG);
     int bar = p->songMode ? a->tr.bar : a->tr.step / 16;
     sprintf(b, "%d:%02d", bar + 1, (a->tr.step % 16) + 1);
-    gfx_text_c(s, F_SMALL, 167, 30, 5, b, C_TEXT);
+    gfx_text_c(s, F_SMALL, x + 1, 30, y + 2, b, C_TEXT);
 
-    gfx_round(s, 201, 3, 53, 16, C_BORDER);
-    gfx_grad(s, 202, 4, 51, 14, HEXC(0x56616A), HEXC(0x434C53));
-    gfx_fill(s, 204, 7, 3, 8, PAT_COL(p->pat[p->curPat].color));
+    x = TB_X(s->w, 201);
+    int pw = s->w - 2 - x;
+    gfx_round(s, x, y, pw, 16, C_BORDER);
+    gfx_grad(s, x + 1, y + 1, pw - 2, 14, HEXC(0x56616A), HEXC(0x434C53));
+    gfx_fill(s, x + 3, y + 4, 3, 8, PAT_COL(p->pat[p->curPat].color));
     {
         char pn[16];
-        gfx_text(s, F_SMALL, 209, 5, ui_fit_name(p->pat[p->curPat].name, 43, pn, sizeof(pn)), C_TEXT);
+        gfx_text(s, F_SMALL, x + 8, y + 2, ui_fit_name(p->pat[p->curPat].name, pw - 10, pn, sizeof(pn)), C_TEXT);
     }
 }
 
 static int vis_active(const App *a) { return a->setVis && a->tr.playing && !swapped(a) && !a->shareOpen && !a->webOpen; }
 #define VIS_X 3
-#define VIS_W 210
+#define VIS_W(s) ((s)->w - 46)
+#define HINT_TY (HINT_Y + (HINT_H - 12) / 2)
 
 static const char *k_hints[VIEW_COUNT] = {
     [VIEW_PLAYLIST] = "A: place  B: delete  X: tempo",
@@ -455,16 +480,16 @@ static const char *k_hints[VIEW_COUNT] = {
 
 static void draw_hint(App *a, Surf *s)
 {
-    gfx_fill(s, 0, HINT_Y, GW, HINT_H, HEXC(0x252C30));
-    gfx_hline(s, 0, HINT_Y + HINT_H - 1, GW, C_BORDER);
+    gfx_fill(s, 0, HINT_Y, s->w, HINT_H, HEXC(0x252C30));
+    gfx_hline(s, 0, HINT_Y + HINT_H - 1, s->w, C_BORDER);
     int st = a->statusTimer > 0;
-    if (!st && vis_active(a)) vis_strip(a, s, VIS_X, HINT_Y + 1, VIS_W, HINT_H - 2);
-    else gfx_text_fit(s, F_SMALL, 3, HINT_Y, st ? 250 : 214, st ? a->status : k_hints[a->view], st ? C_ACCENT : C_TEXT);
+    if (!st && vis_active(a)) vis_strip(a, s, VIS_X, HINT_Y + 1, VIS_W(s), HINT_H - 2);
+    else gfx_text_fit(s, F_SMALL, 3, HINT_TY, s->w - (st ? 6 : 42), st ? a->status : k_hints[a->view], st ? C_ACCENT : C_TEXT);
     if (!st) {
         int c = a->cpu > 100 ? 100 : a->cpu;
-        gfx_text_r(s, F_SMALL, 233, HINT_Y, "cpu", HEXC(0x6E7A82));
-        gfx_fill(s, 236, HINT_Y + 3, 16, 5, HEXC(0x161B1D));
-        gfx_fill(s, 236, HINT_Y + 3, c * 16 / 100, 5, c > 92 ? C_REC : c > 80 ? HEXC(0xE0C341) : HEXC(0x6CC54A));
+        gfx_text_r(s, F_SMALL, s->w - 23, HINT_TY, "cpu", HEXC(0x6E7A82));
+        gfx_fill(s, s->w - 20, HINT_TY + 3, 16, 5, HEXC(0x161B1D));
+        gfx_fill(s, s->w - 20, HINT_TY + 3, c * 16 / 100, 5, c > 92 ? C_REC : c > 80 ? HEXC(0xE0C341) : HEXC(0x6CC54A));
     }
 }
 
@@ -720,7 +745,7 @@ static int swapped(const App *a)
     return !a->fileOpen && !a->kbOpen && !a->webOpen && !a->shareOpen && (a->tweak || (a->view == VIEW_RACK && a->plugOpen));
 }
 
-#define TW_Y0 36
+#define TW_Y0 (PANEL_Y + 2)
 #define TW_Y1 (DOCK_Y - 2)
 
 static void tw_layout(int n, int i, int *cx, int *cy, int *r, int *cw)
@@ -729,7 +754,7 @@ static void tw_layout(int n, int i, int *cx, int *cy, int *r, int *cw)
     if (cols < 1) cols = 1;
     int rows = (n + cols - 1) / cols;
     int ch = (TW_Y1 - TW_Y0) / (rows ? rows : 1);
-    *cw = GW / cols;
+    *cw = BW / cols;
     *r = rows <= 2 ? 15 : 10;
     *cx = (i % cols) * *cw + *cw / 2;
     *cy = TW_Y0 + (i / cols) * ch + ch / 2 + 2;
@@ -737,20 +762,20 @@ static void tw_layout(int n, int i, int *cx, int *cy, int *r, int *cw)
 
 static void draw_tweak_hint(App *a, Surf *s)
 {
-    gfx_fill(s, 0, HINT_Y, GW, HINT_H, HEXC(0x252C30));
-    gfx_hline(s, 0, HINT_Y + HINT_H - 1, GW, C_BORDER);
+    gfx_fill(s, 0, HINT_Y, s->w, HINT_H, HEXC(0x252C30));
+    gfx_hline(s, 0, HINT_Y + HINT_H - 1, s->w, C_BORDER);
     char t[48];
     if (a->view == VIEW_RACK) snprintf(t, sizeof(t), "%s - %s", a->proj.ch[a->sel].name, chan_type_name(&a->proj.ch[a->sel]));
     else if (a->view == VIEW_MIXER) snprintf(t, sizeof(t), "Mixer - %s", a->proj.mix[a->mixSel].name);
     else snprintf(t, sizeof(t), "Tweak - drag a knob up / down");
-    gfx_text_fit(s, F_SMALL, 3, HINT_Y, 200, a->statusTimer > 0 ? a->status : t, a->statusTimer > 0 ? C_ACCENT : C_TEXT);
-    gfx_text_r(s, F_SMALL, 253, HINT_Y, "TWEAK", C_ACCENT);
+    gfx_text_fit(s, F_SMALL, 3, HINT_TY, s->w - 56, a->statusTimer > 0 ? a->status : t, a->statusTimer > 0 ? C_ACCENT : C_TEXT);
+    gfx_text_r(s, F_SMALL, s->w - 3, HINT_TY, "TWEAK", C_ACCENT);
 }
 
 static void draw_tweak_panel(App *a, Surf *s)
 {
     int l[MAX_VIEW_PARAMS], n = view_params(a, l);
-    gfx_fill(s, 0, TOOLBAR_H, GW, DOCK_Y - TOOLBAR_H, C_WIN);
+    gfx_fill(s, 0, TOOLBAR_H, s->w, DOCK_Y - TOOLBAR_H, C_WIN);
     draw_tweak_hint(a, s);
     for (int i = 0; i < n; i++) {
         int cx, cy, r, cw;
@@ -800,18 +825,19 @@ static void tweak_touch(App *a, Input *in)
     if (in->tdown) {
         a->twParam = -1;
         if (in->ty < TOOLBAR_H) {
-            if (in->tx < 48) {
+            int x = in->tx;
+            if (x < TB_X(BW, 25) + 23) {
                 int was = a->tr.playing;
                 if (was) audio_stop();
                 a->proj.songMode ^= 1;
                 if (was) audio_play();
-            } else if (in->tx < 69) act_play_toggle(a);
-            else if (in->tx < 88) {
+            } else if (x < TB_X(BW, 69)) act_play_toggle(a);
+            else if (x < TB_X(BW, 88)) {
                 if (a->tr.playing) act_play_toggle(a);
-            } else if (in->tx < 108) {
+            } else if (x < TB_X(BW, 88) + 20) {
                 a->proj.metro ^= 1;
                 app_status(a, a->proj.metro ? "Metronome on" : "Metronome off");
-            } else if (in->tx >= 109 && in->tx < 166) {
+            } else if (x >= TB_X(BW, 109) && x < TB_X(BW, 109) + 57) {
                 a->param = P_BPM;
                 a->twParam = P_BPM;
                 a->twStart = a->proj.bpm;
@@ -858,7 +884,7 @@ static void tweak_touch(App *a, Input *in)
 
 static void draw_view(App *a, Surf *s)
 {
-    gfx_fill(s, 0, 0, GW, GH, C_WIN);
+    gfx_fill(s, 0, 0, s->w, GH, C_WIN);
     switch (a->view) {
     case VIEW_PLAYLIST: pl_draw(a, s); break;
     case VIEW_RACK: rack_draw(a, s); break;
@@ -874,28 +900,30 @@ static void draw_view(App *a, Surf *s)
 
 static void draw_share_bot(App *a, Surf *s)
 {
-    gfx_fill(s, 0, 0, GW, DOCK_Y, C_WIN);
-    gfx_grad(s, 0, 0, GW, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
-    gfx_text(s, F_BODY, 8, 1, "Exported!", C_ACCENT);
-    ui_close(s, GW - 7, 8);
-    gfx_text_fit(s, F_SMALL, 70, 3, 180, a->sharePath, C_TEXT);
-    gfx_text(s, F_SMALL, 8, 22, "Your WAV and its share card (top screen) are in", C_TEXT);
-    gfx_text(s, F_SMALL, 8, 33, "dsfl/exports on the SD card. To share them:", C_TEXT);
+    int ty = (TITLE_H - 16) / 2;
+    gfx_fill(s, 0, 0, s->w, DOCK_Y, C_WIN);
+    gfx_grad(s, 0, 0, s->w, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
+    gfx_text(s, F_BODY, 8, ty + 1, "Exported!", C_ACCENT);
+    ui_close(s, s->w - 7, TITLE_H / 2);
+    gfx_text_fit(s, F_SMALL, 70, ty + 3, s->w - 76, a->sharePath, C_TEXT);
+    gfx_text(s, F_SMALL, SX(8), SY(22), "Your WAV and its share card (top screen) are in", C_TEXT);
+    gfx_text(s, F_SMALL, SX(8), SY(33), "dsfl/exports on the SD card. To share them:", C_TEXT);
     static const char *st[3] = { "Tap Wi-Fi below (or File > Wi-Fi).", "Open the address on your laptop or phone.",
         "Post the .png with the .wav and tag your page." };
     for (int i = 0; i < 3; i++) {
         char n[2] = { (char)('1' + i), 0 };
-        gfx_disc(s, 16, 56 + i * 20, 6, C_ACCENT);
-        gfx_text_c(s, F_SMALL, 10, 12, 51 + i * 20, n, C_TEXT_DARK);
-        gfx_text_fit(s, F_SMALL, 28, 51 + i * 20, 224, st[i], C_TEXT);
+        int y = SY(56 + i * 20);
+        gfx_disc(s, SX(16), y, 6, C_ACCENT);
+        gfx_text_c(s, F_SMALL, SX(16) - 6, 12, y - 5, n, C_TEXT_DARK);
+        gfx_text_fit(s, F_SMALL, SX(16) + 12, y - 5, s->w - SX(16) - 16, st[i], C_TEXT);
     }
-    ui_button(s, 44, 128, 80, 16, "Wi-Fi", 0);
-    ui_button(s, 132, 128, 80, 16, "Nice!", 1);
+    ui_button(s, SX(44), SY(128), SX(80), 16, "Wi-Fi", 0);
+    ui_button(s, SX(132), SY(128), SX(80), 16, "Nice!", 1);
 }
 
 static void draw_panel(App *a, Surf *s)
 {
-    gfx_fill(s, 0, 0, GW, GH, C_DESK);
+    gfx_fill(s, 0, 0, s->w, GH, C_DESK);
     draw_toolbar(a, s);
     draw_hint(a, s);
     switch (a->view) {
@@ -937,9 +965,10 @@ static void ov_restore(Surf *s, int k)
             r.h += r.y;
             r.y = 0;
         }
-        if (r.x + r.w > GW) r.w = GW - r.x;
-        if (r.y + r.h > GH) r.h = GH - r.y;
-        for (int j = 0; j < r.h; j++) memcpy(&s->px[(r.y + j) * GW + r.x], &s_clean[k][(r.y + j) * GW + r.x], r.w * sizeof(Col));
+        if (r.x + r.w > s->w) r.w = s->w - r.x;
+        if (r.y + r.h > s->h) r.h = s->h - r.y;
+        Col *clean = s_clean[k] + (s->px - base_of(s));
+        for (int j = 0; j < r.h; j++) memcpy(&s->px[(r.y + j) * GW + r.x], &clean[(r.y + j) * GW + r.x], r.w * sizeof(Col));
     }
     s_ovN[k] = 0;
 }
@@ -979,6 +1008,9 @@ int ui_draw(App *a)
     frame++;
     int sw = swapped(a);
     Surf *vs = sw ? &g_top : &g_bot, *ps = sw ? &g_bot : &g_top;
+#ifdef DSFL_WIDE
+    g_lw = vs->w; // tweak mode: the editor views are laid out for the top screen
+#endif
     int vbit = sw ? 2 : 1, pbit = sw ? 1 : 2;
     if (a->dd && !sw) a->headDirty = 0;
     int botFull = 0;
@@ -999,7 +1031,7 @@ int ui_draw(App *a)
             out |= 1;
             web_bot(a, &g_bot);
             web_foot(&g_bot);
-            gfx_blend(&g_bot, 0, DOCK_Y, GW, GH - DOCK_Y, C_DESK, 10);
+            gfx_blend(&g_bot, 0, DOCK_Y, g_bot.w, GH - DOCK_Y, C_DESK, 10);
             s_ovValid[0] = 0;
             ui_rows(&g_bot, 0, GH);
         }
@@ -1034,7 +1066,7 @@ int ui_draw(App *a)
         ui_rows(vs, 0, GH);
         s_ovValid[0] = has_heads(a, 0);
         if (s_ovValid[0]) {
-            memcpy(s_clean[0], vs->px, sizeof(s_clean[0]));
+            memcpy(s_clean[0], base_of(vs), sizeof(s_clean[0]));
             s_ovN[0] = 0;
             draw_heads(a, vs, 0);
         }
@@ -1049,6 +1081,9 @@ int ui_draw(App *a)
         }
     }
 
+#ifdef DSFL_WIDE
+    g_lw = BW;
+#endif
     int panelFull = a->dirtyTop && !(a->touchHeld && frame - lastPanel < 3);
     if (panelFull) {
         out |= pbit;
@@ -1065,7 +1100,7 @@ int ui_draw(App *a)
         } else draw_panel(a, ps);
         s_ovValid[1] = has_heads(a, 1);
         if (s_ovValid[1]) {
-            memcpy(s_clean[1], ps->px, sizeof(s_clean[1]));
+            memcpy(s_clean[1], base_of(ps), sizeof(s_clean[1]));
             s_ovN[1] = 0;
             draw_heads(a, ps, 1);
         }
@@ -1090,7 +1125,7 @@ int ui_draw(App *a)
             out |= pbit;
         }
         if (va && (frame & 1) && a->statusTimer <= 0) {
-            vis_strip(a, ps, VIS_X, HINT_Y + 1, VIS_W, HINT_H - 2);
+            vis_strip(a, ps, VIS_X, HINT_Y + 1, VIS_W(ps), HINT_H - 2);
             ui_rows(ps, HINT_Y, HINT_Y + HINT_H);
             out |= pbit;
         }
@@ -1120,7 +1155,7 @@ void ui_input(App *a, Input *in)
     a->touchHeld = in->touching;
     a->frameNo++;
     if (a->shareOpen) {
-        if (in->tdown && in->ty >= 126 && in->ty < 146 && in->tx >= 44 && in->tx < 124) {
+        if (in->tdown && in->ty >= SY(128) - 2 && in->ty < SY(128) + 18 && in->tx >= SX(44) && in->tx < SX(124)) {
             a->shareOpen = 0;
             act_web_open(a);
             return;
@@ -1156,7 +1191,7 @@ void ui_input(App *a, Input *in)
         }
     }
     if (in->tdown && in->tx < 15 &&
-            ((!swapped(a) && in->ty < TITLE_H) || (swapped(a) && a->view == VIEW_RACK && in->ty >= 22 && in->ty < 37))) {
+            ((!swapped(a) && in->ty < TITLE_H) || (swapped(a) && a->view == VIEW_RACK && in->ty >= TOOLBAR_H && in->ty < TOOLBAR_H + 15))) {
         act_open_menu(a, a->menuTab);
         return;
     }

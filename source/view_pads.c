@@ -8,9 +8,12 @@
 #include "ui.h"
 
 #define GRID_Y (TITLE_H + 1)
-#define PAD_W 64
-#define PAD_H 39
-#define REC_X 86
+#define PAD_W SX(64)
+#define PAD_H ((DOCK_Y - GRID_Y) / 4)
+#define REC_X SX(120) // REC button
+#define TB ((TITLE_H - 16) / 2)
+#define AT(x, a, w) ((x) >= SX(a) && (x) < SX(a) + SX(w)) // inside a button laid out at (a, w)
+#define OV_X TX(9) // top-screen panels
 
 static const char *k_rate[5] = { "Off", "1/8", "1/16", "1/32", "1/16T" };
 static const int k_rateTicks[5] = { 0, 48, 24, 12, 16 };
@@ -249,13 +252,13 @@ static void xy_apply(App *a)
 static void tabs(App *a, Surf *s)
 {
     static const char *t[3] = { "Drums", "Chords", "XY" };
-    gfx_grad(s, 0, 0, GW, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
-    gfx_hline(s, 0, TITLE_H - 1, GW, C_BORDER);
-    for (int i = 0; i < 3; i++) ui_button(s, 2 + i * 38, 1, 37, 13, t[i], a->padMode == i);
+    gfx_grad(s, 0, 0, s->w, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
+    gfx_hline(s, 0, TITLE_H - 1, s->w, C_BORDER);
+    for (int i = 0; i < 3; i++) ui_button(s, SX(2 + i * 38), TB + 1, SX(37), 13, t[i], a->padMode == i);
     if (a->padMode != 2) {
-        ui_button(s, REC_X + 34, 1, 38, 13, NULL, a->padRec != 0);
-        gfx_disc(s, REC_X + 42, 7, 3, a->padRec ? C_REC : HEXC(0x7D868C));
-        gfx_text(s, F_SMALL, REC_X + 48, 1, a->padRec == 2 ? "REPL" : "REC", a->padRec ? C_REC : C_TEXT);
+        ui_button(s, REC_X, TB + 1, 38, 13, NULL, a->padRec != 0);
+        gfx_disc(s, REC_X + 8, TB + 7, 3, a->padRec ? C_REC : HEXC(0x7D868C));
+        gfx_text(s, F_SMALL, REC_X + 14, TB + 1, a->padRec == 2 ? "REPL" : "REC", a->padRec ? C_REC : C_TEXT);
     }
 }
 
@@ -314,13 +317,13 @@ static void draw_drums(App *a, Surf *s)
 {
     Project *p = &a->proj;
     int sc = slicer_ch(a);
-    gfx_text(s, F_SMALL, 160, 1, "RPT", C_TEXT_DIM);
-    ui_button(s, 182, 1, 44, 13, sc >= 0 ? "-" : k_rate[a->padRepeat], a->padRepeat != 0 && sc < 0);
+    gfx_text(s, F_SMALL, SX(160), TB + 1, "RPT", C_TEXT_DIM);
+    ui_button(s, SX(182), TB + 1, SX(44), 13, sc >= 0 ? "-" : k_rate[a->padRepeat], a->padRepeat != 0 && sc < 0);
     int anySl = 0;
     for (int c = 0; c < p->numChannels; c++)
         if (p->ch[c].type == CH_SLICER) anySl = 1;
-    if (anySl) ui_button(s, 228, 1, 26, 13, "Slc", sc >= 0);
-    gfx_fill(s, 0, TITLE_H, GW, DOCK_Y - TITLE_H, HEXC(0x1E2427));
+    if (anySl) ui_button(s, s->w - 28, TB + 1, 26, 13, "Slc", sc >= 0);
+    gfx_fill(s, 0, TITLE_H, s->w, DOCK_Y - TITLE_H, HEXC(0x1E2427));
     for (int i = 0; i < 16; i++) draw_pad(a, s, i);
     a->padDirty = 0;
 }
@@ -342,8 +345,8 @@ int pads_partial(App *a, Surf *s)
 }
 
 #define CH_ROW1 (TITLE_H + 1)
-#define CH_ROW2 (TITLE_H + 19)
-#define CH_PADY (TITLE_H + 37)
+#define CH_ROW2 (TITLE_H + SY(19))
+#define CH_PADY (TITLE_H + SY(37))
 #define CH_PADH ((DOCK_Y - CH_PADY) / 2)
 
 static void arrows(Surf *s, int x, int y, int w, const char *val, Col c)
@@ -359,23 +362,23 @@ static void draw_chords(App *a, Surf *s)
 {
     const Channel *c = &a->proj.ch[a->sel];
     char t[24];
-    gfx_fill(s, 0, TITLE_H, GW, DOCK_Y - TITLE_H, HEXC(0x1E2427));
-    gfx_text_fit(s, F_SMALL, 200, 1, 54, c->name, C_ACCENT);
+    gfx_fill(s, 0, TITLE_H, s->w, DOCK_Y - TITLE_H, HEXC(0x1E2427));
+    gfx_text_fit(s, F_SMALL, s->w - 56, TB + 1, 54, c->name, C_ACCENT);
     gfx_text(s, F_SMALL, 2, CH_ROW1 + 1, "KEY", C_TEXT_DIM);
-    arrows(s, 22, CH_ROW1, 46, k_note[a->chKey], C_TEXT);
-    ui_button(s, 71, CH_ROW1, 40, 16, k_scaleName[a->chScale], 0);
-    ui_button(s, 113, CH_ROW1, 38, 16, k_typeName[a->chType], 0);
-    gfx_text(s, F_SMALL, 156, CH_ROW1 + 1, "OCT", C_TEXT_DIM);
+    arrows(s, SX(22), CH_ROW1, SX(46), k_note[a->chKey], C_TEXT);
+    ui_button(s, SX(71), CH_ROW1, SX(40), 16, k_scaleName[a->chScale], 0);
+    ui_button(s, SX(113), CH_ROW1, SX(38), 16, k_typeName[a->chType], 0);
+    gfx_text(s, F_SMALL, SX(156), CH_ROW1 + 1, "OCT", C_TEXT_DIM);
     snprintf(t, sizeof(t), "%d", a->chOct);
-    arrows(s, 178, CH_ROW1, 40, t, C_TEXT);
+    arrows(s, SX(178), CH_ROW1, SX(40), t, C_TEXT);
     gfx_text(s, F_SMALL, 2, CH_ROW2 + 1, "ARP", c->arpMode ? C_ACCENT : C_TEXT_DIM);
-    ui_button(s, 22, CH_ROW2, 46, 16, engine_arp_mode_name(c->arpMode), c->arpMode != 0);
-    ui_button(s, 70, CH_ROW2, 38, 16, engine_arp_rate_name(c->arpRate), 0);
+    ui_button(s, SX(22), CH_ROW2, SX(46), 16, engine_arp_mode_name(c->arpMode), c->arpMode != 0);
+    ui_button(s, SX(70), CH_ROW2, SX(38), 16, engine_arp_rate_name(c->arpRate), 0);
     snprintf(t, sizeof(t), "%d oct", c->arpOct ? c->arpOct : 1);
-    ui_button(s, 110, CH_ROW2, 38, 16, t, 0);
-    gfx_text(s, F_SMALL, 152, CH_ROW2 + 1, "GATE", C_TEXT_DIM);
+    ui_button(s, SX(110), CH_ROW2, SX(38), 16, t, 0);
+    gfx_text(s, F_SMALL, SX(152), CH_ROW2 + 1, "GATE", C_TEXT_DIM);
     snprintf(t, sizeof(t), "%d%%", c->arpGate);
-    arrows(s, 178, CH_ROW2, 52, t, C_TEXT);
+    arrows(s, SX(178), CH_ROW2, SX(52), t, C_TEXT);
     for (int d = 0; d < 8; d++) {
         int x = (d % 4) * PAD_W, y = CH_PADY + (1 - d / 4) * CH_PADH, lit = a->chHeld == d;
         Col base = d == 0 || d == 7 ? HEXC(0x6A4B2A) : HEXC(0x3E4A55);
@@ -383,7 +386,7 @@ static void draw_chords(App *a, Surf *s)
         gfx_round(s, x + 2, y + 2, PAD_W - 4, CH_PADH - 4, C_BORDER);
         gfx_grad(s, x + 3, y + 3, PAD_W - 6, CH_PADH - 6, gfx_mix(base, HEXC(0xFFFFFF), 2), base);
         chord_name(a, d, t, sizeof(t));
-        gfx_text_c(s, F_TITLE, x, PAD_W, y + 12, t, HEXC(0xFFFFFF));
+        gfx_text_c(s, F_TITLE, x, PAD_W, y + CH_PADH / 5, t, HEXC(0xFFFFFF));
         gfx_text(s, F_SMALL, x + 6, y + 3, k_roman[d], gfx_mix(base, HEXC(0xFFFFFF), 7));
         gfx_text_r(s, F_SMALL, x + PAD_W - 6, y + CH_PADH - 16, k_keyName[d], gfx_mix(base, HEXC(0xFFFFFF), 6));
     }
@@ -391,18 +394,18 @@ static void draw_chords(App *a, Surf *s)
 
 static void draw_xy(App *a, Surf *s)
 {
-    ui_button(s, 120, 1, 44, 13, "LATCH", a->xyLatch);
+    ui_button(s, SX(120), TB + 1, SX(44), 13, "LATCH", a->xyLatch);
     static const char *rn[3] = { "RES lo", "RES mid", "RES hi" };
-    ui_button(s, 168, 1, 50, 13, rn[a->xyRes], 0);
-    gfx_fill(s, 0, XY_Y0, GW, XY_H, HEXC(0x161B1E));
-    for (int i = 1; i < 8; i++) gfx_vline(s, i * 32, XY_Y0, XY_H, HEXC(0x232B30));
-    for (int i = 1; i < 6; i++) gfx_hline(s, 0, XY_Y0 + i * XY_H / 6, GW, HEXC(0x232B30));
+    ui_button(s, SX(168), TB + 1, SX(50), 13, rn[a->xyRes], 0);
+    gfx_fill(s, 0, XY_Y0, s->w, XY_H, HEXC(0x161B1E));
+    for (int i = 1; i < 8; i++) gfx_vline(s, i * s->w / 8, XY_Y0, XY_H, HEXC(0x232B30));
+    for (int i = 1; i < 6; i++) gfx_hline(s, 0, XY_Y0 + i * XY_H / 6, s->w, HEXC(0x232B30));
     gfx_text(s, F_SMALL, 4, DOCK_Y - 13, "dark   <-  FILTER  ->   open", C_TEXT_DIM);
     gfx_text(s, F_SMALL, 4, XY_Y0 + 2, "SPACE (delay + reverb throw)", C_TEXT_DIM);
-    int x = a->xyX, y = XY_Y0 + a->xyY;
+    int x = SX(a->xyX), y = XY_Y0 + a->xyY; // xyX is 0..255 whatever the screen width
     Col c = a->xyActive ? C_ACCENT : HEXC(0x5A666E);
     gfx_vline(s, x, XY_Y0, XY_H, gfx_mix(HEXC(0x161B1E), c, 5));
-    gfx_hline(s, 0, y, GW, gfx_mix(HEXC(0x161B1E), c, 5));
+    gfx_hline(s, 0, y, s->w, gfx_mix(HEXC(0x161B1E), c, 5));
     gfx_disc(s, x, y, 9, gfx_mix(HEXC(0x161B1E), c, 6));
     gfx_disc(s, x, y, 5, c);
 }
@@ -421,13 +424,13 @@ void pads_top(App *a, Surf *s)
     const Pattern *pt = &p->pat[p->curPat];
     char t[48];
     if (a->padMode == 2) {
-        ui_window(s, 3, PANEL_Y + 3, 250, 150, "XY performance - whole mix");
+        ui_window(s, TOP_WX, TOP_WY, TOP_WW, TOP_WH, "XY performance - whole mix");
         int cut = a->xyActive ? a->xyX * 100 / 255 : 100, thr = a->xyActive ? (XY_H - 1 - a->xyY) * 100 / (XY_H - 1) : 0;
-        int ky = a->tut ? PANEL_Y + 44 : PANEL_Y + 80, kr = a->tut ? 12 : 18;
-        ui_knob(s, 70, ky, kr, "FILTER", NULL, cut, 0, 100, 0, a->xyActive);
-        ui_knob(s, 180, ky, kr, "SPACE", NULL, thr, 0, 100, 0, a->xyActive);
+        int ky = TOP_WY + (a->tut ? SY(41) : SY(77)), kr = a->tut ? 12 : 18;
+        ui_knob(s, TX(70), ky, kr, "FILTER", NULL, cut, 0, 100, 0, a->xyActive);
+        ui_knob(s, TX(180), ky, kr, "SPACE", NULL, thr, 0, 100, 0, a->xyActive);
         if (!a->tut)
-            gfx_text_fit(s, F_SMALL, 10, PANEL_Y + 126, 236,
+            gfx_text_fit(s, F_SMALL, OV_X + 1, TOP_WY + TOP_WH - 27, TW - 20,
                     a->xyLatch ? "LATCH on: the sweep stays when you let go" : "Let go and the mix snaps back (LATCH keeps it)",
                     C_TEXT_DIM);
         return;
@@ -435,7 +438,8 @@ void pads_top(App *a, Surf *s)
     if (a->padMode == 1) {
         snprintf(t, sizeof(t), "Chords - %s %s  into %s%s", k_note[a->chKey], k_scaleName[a->chScale], p->ch[a->sel].name,
                 a->padRec ? "  (REC)" : "");
-        ui_window(s, 3, PANEL_Y + 3, 250, 150, t);
+        ui_window(s, TOP_WX, TOP_WY, TOP_WW, TOP_WH, t);
+        int ky = TOP_WY + 21, kh = SY(44), kw = TX(11), kx = TX(12);
         int8_t nn[5];
         int n = chord_notes(a, a->chHeld >= 0 ? a->chHeld : 0, nn);
         int k0 = 12 * (a->chOct - 5);
@@ -443,53 +447,53 @@ void pads_top(App *a, Surf *s)
         for (int pass = 0; pass < 2; pass++)
             for (int o = 0; o < 3; o++)
                 for (int w = 0; w < 7; w++) {
-                    int x = 12 + (o * 7 + w) * 11;
+                    int x = kx + (o * 7 + w) * kw;
                     if (pass == 0) {
                         int semi = k0 + o * 12 + wpc[w], on = 0;
                         for (int j = 0; j < n; j++)
                             if (nn[j] == semi) on = 1;
-                        gfx_fill(s, x, PANEL_Y + 24, 10, 44, on ? C_ACCENT : KEYC(HEXC(0xD8DDE0)));
+                        gfx_fill(s, x, ky, kw - 1, kh, on ? C_ACCENT : KEYC(HEXC(0xD8DDE0)));
                     } else if (w != 2 && w != 6) {
                         int semi = k0 + o * 12 + wpc[w] + 1, on = 0;
                         for (int j = 0; j < n; j++)
                             if (nn[j] == semi) on = 1;
-                        gfx_fill(s, x + 7, PANEL_Y + 24, 7, 27, on ? HEXC(0xFFB050) : KEYC(HEXC(0x1A1F22)));
+                        gfx_fill(s, x + kw * 7 / 11, ky, kw * 7 / 11, SY(27), on ? HEXC(0xFFB050) : KEYC(HEXC(0x1A1F22)));
                     }
                 }
         char nm[16];
         chord_name(a, a->chHeld >= 0 ? a->chHeld : 0, nm, sizeof(nm));
-        gfx_text(s, F_TITLE, 12, PANEL_Y + 78, nm, HEXC(0xFFFFFF));
+        gfx_text(s, F_TITLE, kx, ky + kh + 10, nm, HEXC(0xFFFFFF));
         const Channel *c = &p->ch[a->sel];
         snprintf(t, sizeof(t), "ARP %s %s %d oct, gate %d%%", engine_arp_mode_name(c->arpMode), engine_arp_rate_name(c->arpRate), c->arpOct,
                 c->arpGate);
         gfx_text_fit(
-                s, F_SMALL, 12, PANEL_Y + 104, 236, c->arpMode ? t : "ARP off: chords play as held", c->arpMode ? C_ACCENT : C_TEXT_DIM);
-        gfx_text_fit(s, F_SMALL, 12, PANEL_Y + 120, 236,
+                s, F_SMALL, kx, ky + kh + 36, TW - 20, c->arpMode ? t : "ARP off: chords play as held", c->arpMode ? C_ACCENT : C_TEXT_DIM);
+        gfx_text_fit(s, F_SMALL, kx, ky + kh + 52, TW - 20,
                 c->type == CH_SAMPLER ? "Tip: chords sound best on a synth or Rompler" : "Buttons play chords 1-8:  < ^ > v  Y X A B",
                 C_TEXT_DIM);
         return;
     }
     snprintf(t, sizeof(t), "Drum pads - %s%s", pt->name, a->padRec ? "  (recording)" : "");
-    ui_window(s, 3, PANEL_Y + 3, 250, 150, t);
-    const int gx0 = 50, gx1 = 245;
+    ui_window(s, TOP_WX, TOP_WY, TOP_WW, TOP_WH, t);
+    const int gx0 = TX(50), gx1 = TW - 11, rh = SY(11);
     int n = pads(a), rows = n < 8 ? n : 8, len = pt->lenSteps, cw = (gx1 - gx0) / len;
     if (cw < 3) cw = 3;
-    ui_panel(s, 9, PANEL_Y + 20, 238, 8 * 11 + 4);
+    ui_panel(s, OV_X, TOP_WY + 17, TW - 2 * OV_X, 8 * rh + 4);
     for (int r = 0; r < rows; r++) {
-        int ch = r, y = PANEL_Y + 22 + r * 11;
+        int ch = r, y = TOP_WY + 19 + r * rh;
         {
             char nm[16];
-            gfx_text(s, F_SMALL, 11, y - 2, ui_fit_name(p->ch[ch].name, 36, nm, sizeof(nm)), C_TEXT_DIM);
+            gfx_text(s, F_SMALL, OV_X + 2, y + rh - 13, ui_fit_name(p->ch[ch].name, gx0 - 14, nm, sizeof(nm)), C_TEXT_DIM);
         }
         for (int st = 0; st < len && gx0 + st * cw < gx1; st++) {
             const Step *sp = &pt->steps[ch][st];
             int notes = p->notesIn[p->curPat][ch] && engine_note_at(p, p->curPat, ch, st * DSFL_TICKS_PER_STEP, DSFL_ROOT_KEY) >= 0;
             Col c = (sp->on || notes) ? C_ACCENT : ((st / 4) & 1) ? HEXC(0x34404A) : HEXC(0x2B353C);
-            gfx_fill(s, gx0 + st * cw, y + 1, cw - 1, 8, c);
+            gfx_fill(s, gx0 + st * cw, y + 1, cw - 1, rh - 3, c);
         }
     }
     if (a->padRec)
-        gfx_text_fit(s, F_SMALL, 10, PANEL_Y + 128, 236,
+        gfx_text_fit(s, F_SMALL, OV_X + 1, TOP_WY + TOP_WH - 25, TW - 20,
                 a->padRec == 2 ? "REPLACE: your first hit each pass wipes that part" : "REC: each pass layers more hits", C_REC);
 }
 
@@ -522,21 +526,21 @@ static void cycle_arp(App *a, int what, int dir)
 static void chords_touch_settings(App *a, int x, int y, int in_l_held)
 {
     if (y < CH_ROW2) {
-        if (x >= 22 && x < 34) a->chKey = (a->chKey + 11) % 12;
-        else if (x >= 56 && x < 68) a->chKey = (a->chKey + 1) % 12;
-        else if (x >= 71 && x < 111) a->chScale = (a->chScale + ((in_l_held) ? N_SCALES - 1 : 1)) % N_SCALES;
-        else if (x >= 113 && x < 151) a->chType = (a->chType + 1) % 3;
-        else if (x >= 178 && x < 190) {
+        if (x >= SX(22) && x < SX(22) + 12) a->chKey = (a->chKey + 11) % 12;
+        else if (x >= SX(22) + SX(46) - 12 && x < SX(22) + SX(46)) a->chKey = (a->chKey + 1) % 12;
+        else if (AT(x, 71, 40)) a->chScale = (a->chScale + ((in_l_held) ? N_SCALES - 1 : 1)) % N_SCALES;
+        else if (AT(x, 113, 38)) a->chType = (a->chType + 1) % 3;
+        else if (x >= SX(178) && x < SX(178) + 12) {
             if (a->chOct > 2) a->chOct--;
-        } else if (x >= 206 && x < 218) {
+        } else if (x >= SX(178) + SX(40) - 12 && x < SX(178) + SX(40)) {
             if (a->chOct < 7) a->chOct++;
         }
     } else {
-        if (x >= 22 && x < 68) cycle_arp(a, 0, 1);
-        else if (x >= 70 && x < 108) cycle_arp(a, 1, 1);
-        else if (x >= 110 && x < 148) cycle_arp(a, 2, 1);
-        else if (x >= 178 && x < 190) cycle_arp(a, 3, -1);
-        else if (x >= 218 && x < 230) cycle_arp(a, 3, 1);
+        if (AT(x, 22, 46)) cycle_arp(a, 0, 1);
+        else if (AT(x, 70, 38)) cycle_arp(a, 1, 1);
+        else if (AT(x, 110, 38)) cycle_arp(a, 2, 1);
+        else if (x >= SX(178) && x < SX(178) + 12) cycle_arp(a, 3, -1);
+        else if (x >= SX(178) + SX(52) - 12 && x < SX(178) + SX(52)) cycle_arp(a, 3, 1);
     }
     ui_mark_all(a);
 }
@@ -560,8 +564,8 @@ void pads_touch(App *a, Input *in)
     }
     int x = in->tx, y = in->ty;
     if (in->tdown && y < TITLE_H) {
-        if (x < 116) {
-            int m = x / 38 > 2 ? 2 : x / 38;
+        if (x < SX(116)) {
+            int m = x / SX(38) > 2 ? 2 : x / SX(38);
             if (m != a->padMode) {
                 if (a->padMode == 2 && !a->xyLatch) {
                     a->xyActive = 0;
@@ -569,13 +573,13 @@ void pads_touch(App *a, Input *in)
                 }
                 a->padMode = m;
             }
-        } else if (a->padMode != 2 && x >= REC_X + 34 && x < REC_X + 72) {
+        } else if (a->padMode != 2 && x >= REC_X && x < REC_X + 38) {
             a->padRec = (a->padRec + 1) % 3;
             memset(a->recPass, 0, sizeof(a->recPass));
             app_status(a, a->padRec == 1   ? "REC (layer): each pass adds to what's there"
                           : a->padRec == 2 ? "REC (replace): your first hit wipes that part"
                                            : "REC off");
-        } else if (a->padMode == 0 && x >= 228) {
+        } else if (a->padMode == 0 && x >= LW - 28) {
             if (slicer_ch(a) >= 0) {
                 a->padSlicer = -1;
                 app_status(a, "Pads play channels");
@@ -589,20 +593,20 @@ void pads_touch(App *a, Input *in)
                     app_status(a, "Pads play the slices");
                 } else app_status(a, "Chop a sample first (Sampler window)");
             }
-        } else if (a->padMode == 0 && x >= 182 && x < 226) {
+        } else if (a->padMode == 0 && AT(x, 182, 44)) {
             if (slicer_ch(a) >= 0) {
                 ui_mark_all(a);
                 return;
             }
             a->padRepeat = (a->padRepeat + 1) % 5;
             app_status(a, a->padRepeat ? "Note repeat: hold a pad for rolls" : "Note repeat off");
-        } else if (a->padMode == 2 && x >= 120 && x < 164) {
+        } else if (a->padMode == 2 && AT(x, 120, 44)) {
             a->xyLatch ^= 1;
             if (!a->xyLatch) {
                 a->xyActive = 0;
                 xy_apply(a);
             }
-        } else if (a->padMode == 2 && x >= 168 && x < 218) {
+        } else if (a->padMode == 2 && AT(x, 168, 50)) {
             a->xyRes = (a->xyRes + 1) % 3;
             xy_apply(a);
         }
@@ -611,7 +615,8 @@ void pads_touch(App *a, Input *in)
     }
     if (a->padMode == 2) {
         if (in->startY < XY_Y0) return;
-        int nx = x < 0 ? 0 : x > 255 ? 255 : x, ny = y - XY_Y0;
+        int nx = x * 256 / LW, ny = y - XY_Y0;
+        nx = nx < 0 ? 0 : nx > 255 ? 255 : nx;
         ny = ny < 0 ? 0 : ny > XY_H - 1 ? XY_H - 1 : ny;
         if (nx != a->xyX || ny != a->xyY || !a->xyActive) {
             a->xyX = nx;
