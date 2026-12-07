@@ -16,7 +16,7 @@
 #define STEP_PX 14
 #define GRID_W (16 * STEP_PX)
 
-enum { D_NONE, D_MOVE, D_RESIZE, D_KEYS, D_BOX, D_GROUP };
+enum { D_NONE, D_MOVE, D_RESIZE, D_KEYS, D_BOX, D_GROUP, D_SCROLL };
 enum { T_DRAW = 0, T_SLIDE, T_DEL, T_SEL, T_COUNT };
 
 #define CLIP_MAX 64
@@ -415,6 +415,20 @@ void piano_top_head(App *a, Surf *s)
 static int touch_tick(App *a, int x) { return a->prPage * DSFL_TICKS_PER_BAR + (x - GRID_X) * DSFL_TICKS_PER_STEP / STEP_PX; }
 static int touch_key(App *a, int y) { return a->prLowKey + (NROWS - 1 - (y - GRID_Y) / KROW); }
 
+// The scrollbar right of the grid: put the thumb's middle under the stylus (same sizes as ui_scrollbar).
+static void scroll_to(App *a, int y)
+{
+    int h = NROWS * KROW, span = 128 - NROWS, th = h * NROWS / 128;
+    if (th < 6) th = 6;
+    int first = h > th ? ((y - GRID_Y - th / 2) * span + (h - th) / 2) / (h - th) : 0;
+    first = first < 0 ? 0 : first > span - 1 ? span - 1 : first;
+    int low = 127 - NROWS - first;
+    if (low != a->prLowKey) {
+        a->prLowKey = low;
+        a->dirtyBot = 1;
+    }
+}
+
 static int tool_at(int x)
 {
     static const int order[T_COUNT] = { T_DRAW, T_SLIDE, T_SEL, T_DEL };
@@ -486,7 +500,11 @@ void piano_touch(App *a, Input *in)
             act_audition(a, a->sel, touch_key(a, y) - DSFL_ROOT_KEY);
             return;
         }
-        if (x >= GRID_X + GRID_W) return;
+        if (x >= GRID_X + GRID_W) {
+            a->drag = D_SCROLL;
+            scroll_to(a, y);
+            return;
+        }
 
         int tick = touch_tick(a, x), key = touch_key(a, y);
         int idx = engine_note_at(p, p->curPat, a->sel, tick, key);
@@ -594,6 +612,10 @@ void piano_touch(App *a, Input *in)
             move_marked(a, dt, dk, 1);
             ui_mark_all(a);
         }
+        return;
+    }
+    if (a->drag == D_SCROLL) {
+        scroll_to(a, y);
         return;
     }
     if (a->drag == D_KEYS) {

@@ -35,6 +35,11 @@ Changed:
 - L+X opens the export window instead of exporting straight away. Press A in it for the old quick mix.
 - The piano roll title shows the channel name in full.
 
+Fixed:
+
+- The scrollbar on the right of the piano roll can be dragged, or tapped to jump up and down the keys
+  (thanks Peter0x44).
+
 ## 1.0.0
 
 First public release.
