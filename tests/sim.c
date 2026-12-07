@@ -844,7 +844,14 @@ int main(void)
     shot(O + 4256, "s22_hat_duplicated");
     press(O + 4260, KEY_L | KEY_B);
     shot(O + 4270, "s23_duplicate_undone");
-    stopAt = O + 4276;
+    // Piano roll scrollbar: tap it near the bottom, then drag the thumb back up to the top.
+    tap(O + 4276, 0, DOCK(2), 182);
+    shot(O + 4296, "s24_piano_scrollbar");
+    tap(O + 4300, 0, 252, 150);
+    shot(O + 4306, "s25_piano_scroll_tap");
+    drag(O + 4310, 252, 150, 20, 10);
+    shot(O + 4324, "s26_piano_scroll_drag");
+    stopAt = O + 4330;
     if (getenv("FUZZ")) {
         s_fz = strtoull(getenv("FUZZ"), NULL, 10) * 2654435761ULL + 1;
         long n = getenv("FUZZ_FRAMES") ? atol(getenv("FUZZ_FRAMES")) : 20000;
