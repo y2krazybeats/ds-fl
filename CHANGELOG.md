@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the scrollbar on the right of the piano roll can now be dragged, or tapped to jump up and down the keys.
+
 ## 1.0.0
 
 First public release.
