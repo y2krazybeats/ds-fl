@@ -609,6 +609,20 @@ void act_new_project(App *a)
     act_project_changed(a, "New project");
 }
 
+void act_new_empty(App *a)
+{
+    static Project p;
+    engine_default_project(&p);
+    for (int i = 0; i < DSFL_PATTERNS; i++) engine_pattern_clear(&p, i);
+    memset(p.clips, 0, sizeof(p.clips));
+    p.pat[0].lenSteps = 16;
+    engine_rebuild_cache(&p);
+    audio_stop();
+    audio_replace_project(&p);
+    a->projFile[0] = 0;
+    act_project_changed(a, "Empty project: start tapping steps");
+}
+
 static int name_eq(const char *a, const char *b)
 {
     for (; *a && *b; a++, b++) {

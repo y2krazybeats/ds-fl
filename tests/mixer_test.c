@@ -35,6 +35,12 @@ static int render_find(Transport *t, uint32_t n, uint32_t *pos, int maxPos)
     return k;
 }
 
+static int cancel_at_half(int pct, void *u)
+{
+    (void)u;
+    return pct >= 50;
+}
+
 static void setup_linear(void)
 {
     engine_default_project(&P);
@@ -286,6 +292,15 @@ static void test_delay_and_export(void)
     fclose(f);
     printf("  export song: %.1f bars incl. 2-bar tail\n", (sz - 44) / 4.0 / (SP_STEP * 16));
     CHECK(fabs((sz - 44) / 4.0 / (SP_STEP * 16) - 10) < 0.01);
+    CHECK(fabs((double)export_frames(&P, RATE, 1) - (sz - 44) / 4.0) < 1);
+    remove("/tmp/dsfl_cancel.wav");
+    CHECK(export_wav(&P, &M, "/tmp/dsfl_cancel.wav", 1, cancel_at_half, NULL, err, sizeof(err)) == 0 && !strcmp(err, "Cancelled"));
+    f = fopen("/tmp/dsfl_cancel.wav", "rb");
+    FILE *tf = fopen("/tmp/dsfl_cancel.wav.tmp", "rb");
+    CHECK(!f && !tf);
+    if (f) fclose(f);
+    if (tf) fclose(tf);
+    printf("  cancelled export leaves no file behind\n");
     for (int c = 0; c < 6; c++) free(bufs[c]);
 }
 

@@ -130,6 +130,10 @@ static u32 fuzz_input(void)
         }
     }
     if (--s_fzLeft <= 0) s_fzGap = 1;
+    static int noDock = -1;
+    if (noDock < 0) noDock = getenv("FUZZ_STAY") != NULL;
+    if (noDock) s_fzHeld &= ~(u32)(KEY_B | KEY_X | KEY_SELECT | KEY_L);
+    if (noDock && s_fzY > 170) s_fzY = 170;
     if (s_fzHeld & KEY_TOUCH) {
         s_fzX += s_fzDX;
         s_fzY += s_fzDY;
@@ -405,6 +409,25 @@ static void dump(const char *name)
     fclose(f);
 }
 
+static FILE *s_vid, *s_touchLog;
+static long s_vidFrom = -1;
+static void vid_frame(void)
+{
+    if (!s_vid || frame < s_vidFrom) return;
+    static unsigned char row[256 * 3];
+    for (int y = 0; y < 388; y++) {
+        for (int x = 0; x < 256; x++) {
+            u16 c = y < 192 ? s_topVram[y * 256 + x] : y < 196 ? 0 : VRAM_A[(y - 196) * 256 + x];
+            if (!(c & 0x8000)) c = 0;
+            row[x * 3] = (unsigned char)((c & 31) * 255 / 31);
+            row[x * 3 + 1] = (unsigned char)(((c >> 5) & 31) * 255 / 31);
+            row[x * 3 + 2] = (unsigned char)(((c >> 10) & 31) * 255 / 31);
+        }
+        fwrite(row, 1, sizeof(row), s_vid);
+    }
+    fprintf(s_touchLog, "%ld %d %d %d\n", frame, (kHeld & KEY_TOUCH) ? 1 : 0, tx, ty);
+}
+
 static void put16(FILE *f, int v)
 {
     fputc(v & 255, f);
@@ -474,7 +497,15 @@ void swiWaitForVBlank(void)
     if (frame >= slowFrom && frame <= slowTo) usleep(16000);
     for (int i = 0; i < nShots; i++)
         if (shots[i].frame == frame) dump(shots[i].name);
+    vid_frame();
     if (frame >= stopAt) {
+        if (s_vid) {
+            fclose(s_vid);
+            fclose(s_touchLog);
+            FILE *m = fopen("/tmp/sim/video.txt", "w");
+            fprintf(m, "%ld %ld %u\n", s_vidFrom, stopAt, s_rate);
+            fclose(m);
+        }
         finish_wav();
         fprintf(stderr, "audio: %lu frames @ %u Hz (%.1f s); IRQs deferred by locks: %ld\n", s_frames, s_rate, s_frames / (double)s_rate,
                 s_irqLocked);
@@ -501,6 +532,7 @@ static void drag(long f0, int x, int y0, int y1, int frames)
 {
     for (int i = 0; i <= frames; i++) ev(f0 + i, KEY_TOUCH, x, y0 + (y1 - y0) * i / frames);
 }
+static void scene(const char *name);
 int main(void)
 {
     s_wav = fopen("/tmp/sim/output.wav", "wb");
@@ -516,6 +548,14 @@ int main(void)
             snprintf(n, 24, "zz_splash%03d", f);
             shot(f, n);
         }
+    if (getenv("SCENE")) {
+        scene(getenv("SCENE"));
+        if (getenv("VIDEO")) {
+            s_vid = fopen("/tmp/sim/video.rgb", "wb");
+            s_touchLog = fopen("/tmp/sim/touch.txt", "w");
+        }
+        return dsfl_main(0, NULL);
+    }
     shot(O + 8, "01_rack");
     press(O + 12, KEY_START);
     shot(O + 52, "02_rack_playing");
@@ -922,3 +962,5 @@ int main(void)
     }
     return dsfl_main(0, NULL);
 }
+
+#include "scenes.inc"

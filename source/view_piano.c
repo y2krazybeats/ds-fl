@@ -228,7 +228,7 @@ void piano_draw(App *a, Surf *s)
 {
     Project *p = &a->proj;
     char b[24];
-    ui_titlebar_to(s, "Piano", p->ch[a->sel].name, 83);
+    ui_titlebar_to(s, p->ch[a->sel].name, NULL, 83);
     ui_button(s, 86, 1, 27, 13, "Copy", 0);
     ui_button(s, 114, 1, 29, 13, "Paste", 0);
     if (s_clipN <= 0) gfx_blend(s, 114, 1, 29, 13, C_TITLE_BOT, 8);

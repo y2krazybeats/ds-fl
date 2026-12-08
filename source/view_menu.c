@@ -187,7 +187,7 @@ static void drag_file(App *a, Input *in)
 
 #define NEW_ROWS ((BTN_Y - 2 - ROW_Y0) / ROW_H)
 
-static int new_count(void) { return 2 + act_midi_count(0); }
+static int new_count(void) { return 3 + act_midi_count(0); }
 
 static void new_clamp(App *a)
 {
@@ -206,7 +206,8 @@ static void draw_new(App *a, Surf *s)
     gfx_text(s, F_BODY, 6, 17, "New project", C_ACCENT);
     int nm = act_midi_count(0);
     gfx_text_r(s, F_SMALL, 250, 19, nm ? "MIDI files: from dsfl/midi" : "add .mid files to dsfl/midi", C_TEXT_DIM);
-    static const char *t[2] = { "Starter beat", "Tutorial: your first beat" }, *d[2] = { "drums ready", "~5 minutes" };
+    static const char *t[3] = { "Starter beat", "Tutorial: your first beat", "Empty project" },
+                      *d[3] = { "drums ready", "~5 minutes", "just the kit" };
     int n = new_count();
     new_clamp(a);
     for (int r = 0; r < NEW_ROWS; r++) {
@@ -217,13 +218,13 @@ static void draw_new(App *a, Surf *s)
         }
         gfx_fill(s, 0, y, GW, ROW_H, sel ? HEXC(0x4A5860) : (i & 1) ? HEXC(0x313A40) : C_WIN);
         if (sel) gfx_fill(s, 0, y, 2, ROW_H, C_ACCENT);
-        if (i < 2) {
-            gfx_round(s, 6, y + 2, 10, 10, i == 0 ? HEXC(0x7FB7D6) : HEXC(0x7DD34F));
+        if (i < 3) {
+            gfx_round(s, 6, y + 2, 10, 10, i == 0 ? HEXC(0x7FB7D6) : i == 1 ? HEXC(0x7DD34F) : HEXC(0x8E989F));
             gfx_text_fit(s, F_BODY, 22, y, 160, t[i], C_TEXT);
             gfx_text_fit(s, F_SMALL, 186, y + 1, 66, d[i], C_TEXT);
         } else {
             gfx_round(s, 6, y + 2, 10, 10, HEXC(0xF0A23C));
-            const char *f = act_midi_name(i - 2);
+            const char *f = act_midi_name(i - 3);
             char b[48];
             snprintf(b, sizeof(b), "%.*s", (int)(strrchr(f, '.') ? strrchr(f, '.') - f : (long)strlen(f)), f);
             gfx_text_fit(s, F_BODY, 22, y, 180, b, C_TEXT);
@@ -232,7 +233,7 @@ static void draw_new(App *a, Surf *s)
     }
     if (n > NEW_ROWS) ui_scrollbar(s, GW - 4, ROW_Y0, 3, NEW_ROWS * ROW_H, a->tplScroll, NEW_ROWS, n);
     ui_button(s, 4, BTN_Y, 60, 16, "Back", 0);
-    ui_button(s, 154, BTN_Y, 98, 16, a->tplSel == 1 ? "Start" : a->tplSel >= 2 ? "Import" : "Create", 1);
+    ui_button(s, 154, BTN_Y, 98, 16, a->tplSel == 1 ? "Start" : a->tplSel >= 3 ? "Import" : "Create", 1);
 }
 
 static void touch_new(App *a, int x, int y)
@@ -256,7 +257,8 @@ static void touch_new(App *a, int x, int y)
     a->fileTpl = 0;
     if (a->tplSel == 0) act_new_project(a);
     else if (a->tplSel == 1) tut_start(a);
-    else act_midi_import(a, a->tplSel - 2);
+    else if (a->tplSel == 2) act_new_empty(a);
+    else act_midi_import(a, a->tplSel - 3);
     ui_mark_all(a);
 }
 

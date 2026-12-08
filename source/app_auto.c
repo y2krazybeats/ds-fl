@@ -97,8 +97,10 @@ void autorec_value(App *a, int param)
 
 void autorec_tick(App *a)
 {
-    if (g_autoMoved) {
+    static uint32_t lastMove;
+    if (g_autoMoved && a->frameNo - lastMove >= 4) {
         g_autoMoved = 0;
+        lastMove = a->frameNo;
         if (!a->touchHeld || a->twParam < 0) {
             a->dirtyTop = 1;
             if (a->view == VIEW_MIXER) a->mixStrips = 0xFFFF;

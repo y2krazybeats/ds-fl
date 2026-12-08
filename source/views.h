@@ -119,6 +119,7 @@ void act_song_open(App *a, int i);
 void act_song_save(App *a, int asNew);
 void act_song_delete(App *a, int i);
 void act_new_project(App *a);
+void act_new_empty(App *a);
 void act_project_changed(App *a, const char *ok);
 int act_midi_count(int refresh);
 const char *act_midi_name(int i);

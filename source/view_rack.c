@@ -215,10 +215,9 @@ void rack_draw(App *a, Surf *s)
     gfx_hline(s, 150, 8, 6, C_TEXT);
     gfx_vline(s, 153, 5, 6, C_TEXT);
     {
-        int foc = a->drag == D_SWING;
-        gfx_knob(s, 168, 7, 5, p->swing, 0, DSFL_SWING_MAX, 0, foc);
+        gfx_knob(s, 168, 7, 5, p->swing, 0, DSFL_SWING_MAX, 0, 0);
         sprintf(b, "%d%%", p->swing);
-        gfx_text(s, F_SMALL, 177, 2, b, p->swing ? C_ACCENT : C_TEXT_DIM);
+        gfx_text(s, F_SMALL, 178, 2, b, a->drag == D_SWING ? HEXC(0xFFC27A) : p->swing ? C_ACCENT : C_TEXT_DIM);
     }
     {
         Col lc = a->followLock ? HEXC(0xFFB04A) : C_TEXT_DIM;
@@ -645,7 +644,7 @@ void rack_touch(App *a, Input *in)
                 a->drag = D_SWING;
                 a->dragB = p->swing;
                 a->param = P_SWING;
-                app_status(a, "Swing: drag up / down (every 2nd 16th)");
+                app_status(a, "Swing: drag right / left (every 2nd 16th)");
                 ui_mark_all(a);
             } else if (x >= 195 && x < 211) {
                 a->followLock ^= 1;
@@ -757,7 +756,7 @@ void rack_touch(App *a, Input *in)
         break;
     }
     case D_SWING: {
-        int v = a->dragB - dy / 2;
+        int v = a->dragB + (in->tx - in->startX) - dy / 2;
         v = v < 0 ? 0 : v > DSFL_SWING_MAX ? DSFL_SWING_MAX : v;
         if (v != p->swing) {
             param_set(a, P_SWING, v);

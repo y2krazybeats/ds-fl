@@ -606,10 +606,10 @@ static void dd_item(App *a, int i, char *b, int n, const char **group, Col *chip
         *chip = HEXC(col);
     } else if (a->dd == DD_CHANNEL) {
         static const char *k_cm[CM_COUNT] = { "Plugin window", "Rename...", "Duplicate", "Render to audio", "Clear steps + notes",
-            "Chop sample...", "Swing: on", "x Delete channel" };
+            "Chop sample...", "Ignore swing: no", "x Delete channel" };
         const char *t = k_cm[i];
         if (i == CM_BOUNCE && act_is_bounced(a, a->ddCh)) t = "Unrender (instrument back)";
-        if (i == CM_SWING && (a->proj.ch[a->ddCh].flags & CH_FLAG_NOSWING)) t = "Swing: off (stays straight)";
+        if (i == CM_SWING && (a->proj.ch[a->ddCh].flags & CH_FLAG_NOSWING)) t = "Ignore swing: yes";
         snprintf(b, n, "%s", t);
     } else if (i >= s_pdN) {
         static const char *k_pd[PD_EXTRAS] = { "+ New pattern", "Rename this pattern...", "x Clear this pattern" };
@@ -630,8 +630,9 @@ void ui_dd_open(App *a, int kind, int x, int y, int w)
     a->ddDrag = 0;
     a->ddFresh = 1;
     int room = (DOCK_Y - 2 - y) / DD_ROW;
-    s_ddVis = room >= 5 && room < 9 ? room : 9;
-    int cur = dd_current(a), n = dd_count(a), maxS = n > DD_VIS ? n - DD_VIS : 0;
+    int n = dd_count(a);
+    s_ddVis = room >= 5 && room < 9 && n > 9 ? room : 9;
+    int cur = dd_current(a), maxS = n > DD_VIS ? n - DD_VIS : 0;
     a->ddScroll = cur - DD_VIS / 2;
     if (a->ddScroll < 0) a->ddScroll = 0;
     if (a->ddScroll > maxS) a->ddScroll = maxS;

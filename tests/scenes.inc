@@ -1,0 +1,374 @@
+static long T;
+static int s_snapN;
+static void wait_f(long n) { T += n; }
+static void tp(int x, int y)
+{
+    tap(T, 0, x, y);
+    T += 8;
+}
+static void key(u32 k)
+{
+    press(T, k);
+    T += 6;
+}
+static void drg(int x0, int y0, int x1, int y1, int frames)
+{
+    for (int i = 0; i <= frames; i++) ev(T + i, KEY_TOUCH, x0 + (x1 - x0) * i / frames, y0 + (y1 - y0) * i / frames);
+    T += frames + 4;
+}
+static void path(const int *pts, int n, int framesPerLeg)
+{
+    for (int k = 0; k + 1 < n; k++) {
+        int x0 = pts[2 * k], y0 = pts[2 * k + 1], x1 = pts[2 * k + 2], y1 = pts[2 * k + 3];
+        for (int i = 0; i < framesPerLeg; i++)
+            ev(T + i, KEY_TOUCH, x0 + (x1 - x0) * i / framesPerLeg, y0 + (y1 - y0) * i / framesPerLeg);
+        T += framesPerLeg;
+    }
+    ev(T, KEY_TOUCH, pts[2 * n - 2], pts[2 * n - 1]);
+    T += 4;
+}
+static void hold_at(int x, int y, int frames)
+{
+    for (int i = 0; i < frames; i++) ev(T + i, KEY_TOUCH, x, y);
+    T += frames + 2;
+}
+static void snap(const char *name)
+{
+    char *n = malloc(48);
+    snprintf(n, 48, "%02d_%s", s_snapN++, name);
+    shot(T, n);
+}
+static void vstart(void) { s_vidFrom = T; }
+
+#define DK(i) (36 * (i) + 18), 182
+
+static void scene_swing(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    vstart();
+    snap("rack");
+    key(KEY_START);
+    wait_f(90);
+    drg(165, 7, 240, 7, 40);
+    snap("swing_75");
+    wait_f(120);
+    hold_at(75, 81, 32);
+    snap("hat_menu");
+    wait_f(6);
+    tp(80, 60 + 1 + 6 * 14 + 7);
+    snap("hat_straight");
+    wait_f(150);
+    drg(168, 7, 120, 7, 30);
+    snap("swing_off");
+    wait_f(60);
+    key(KEY_START);
+    wait_f(20);
+}
+
+static void scene_auto(void)
+{
+    key(KEY_SELECT);
+    tp(DK(4));
+    wait_f(6);
+    tp(2 + 1 * 28 + 10, 60);
+    wait_f(10);
+    vstart();
+    snap("mixer");
+    tp(236, 182);
+    wait_f(20);
+    snap("tweak");
+    tp(234, 27);
+    wait_f(40);
+    snap("rec_on");
+    {
+        static const int p[] = { 25, 140, 25, 85, 25, 135, 25, 70, 25, 125, 25, 140 };
+        path(p, 6, 45);
+    }
+    snap("recorded");
+    tp(234, 27);
+    wait_f(60);
+    snap("knob_moves");
+    wait_f(120);
+    tp(236, 182);
+    tp(DK(0));
+    wait_f(30);
+    snap("lane");
+    wait_f(150);
+    {
+        static const int p[] = { 155, 165, 170, 140, 185, 165, 200, 140, 215, 165, 230, 140, 245, 165 };
+        path(p, 7, 8);
+    }
+    snap("drawn");
+    wait_f(240);
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_chop(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    hold_at(75, 131, 32);
+    snap("menu");
+    tp(80, 68);
+    wait_f(10);
+    snap("plugin");
+    tp(30, 46);
+    wait_f(20);
+    tp(184, 7);
+    wait_f(10);
+    snap("samples");
+    tp(60, 20);
+    wait_f(20);
+    tp(60, 20);
+    wait_f(30);
+    snap("loaded");
+    vstart();
+    tp(DK(1));
+    wait_f(10);
+    hold_at(75, 131, 32);
+    tp(80, 138);
+    wait_f(30);
+    snap("chop_view");
+    tp(144, 25);
+    wait_f(30);
+    snap("hits");
+    for (int i = 0; i < 6; i++) {
+        tp(20 + i * 38, 80);
+        wait_f(14);
+    }
+    tp(80, 131);
+    tp(160, 80);
+    wait_f(20);
+    snap("added");
+    tp(30, 131);
+    wait_f(10);
+    tp(60, 159);
+    wait_f(30);
+    snap("piano");
+    key(KEY_START);
+    wait_f(260);
+    snap("piano_playing");
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_rec(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    vstart();
+    tp(80, 155);
+    wait_f(10);
+    snap("add_menu");
+    tp(100, 166);
+    wait_f(30);
+    snap("rec_screen");
+    tp(128, 96);
+    wait_f(60);
+    snap("count_in");
+    wait_f(120);
+    snap("recording");
+    wait_f(240);
+    tp(128, 96);
+    wait_f(20);
+    snap("edit");
+    drg(9, 60, 30, 60, 20);
+    wait_f(10);
+    tp(90, 122);
+    wait_f(20);
+    snap("normalized");
+    tp(30, 122);
+    wait_f(60);
+    tp(212, 122);
+    wait_f(30);
+    snap("saved");
+    for (int st = 2; st < 16; st += 4) tp(105 + st * 9 + 4, RY(6, 5));
+    key(KEY_START);
+    wait_f(240);
+    snap("playing");
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_export(void)
+{
+    sim_live_export = 1;
+    key(KEY_SELECT);
+    tp(DK(0));
+    wait_f(10);
+    vstart();
+    snap("playlist");
+    key(KEY_L | KEY_X);
+    wait_f(30);
+    snap("export_menu");
+    tp(128, 68);
+    snap("exporting");
+    wait_f(60);
+    snap("exporting2");
+    wait_f(200);
+    snap("done");
+}
+
+static void steps(int nch, int row, const char *pat)
+{
+    for (int st = 0; st < 16; st++)
+        if (pat[st] == 'x') {
+            tap(T, 0, 105 + st * 9 + 4, RY(nch, row));
+            T += 5;
+        } else if (pat[st] == 'r') {
+            tap(T, KEY_R, 105 + st * 9 + 4, RY(nch, row));
+            T += 5;
+        }
+}
+
+static void scene_cook(void)
+{
+    sim_live_export = 1;
+    tp(8, 8);
+    tp(44, 7);
+    tp(136, 159);
+    wait_f(6);
+    tp(100, 34 + 2 * 14 + 7);
+    tp(200, 159);
+    wait_f(30);
+    vstart();
+    snap("empty");
+    steps(5, 0, "x.....x...x.....");
+    snap("kick");
+    steps(5, 1, "....x.......x...");
+    snap("kick_clap");
+    key(KEY_START);
+    steps(5, 2, "x.x.x.x.x.x.x.r.");
+    steps(5, 4, "...x......x..x..");
+    wait_f(30);
+    snap("drums");
+    drg(165, 7, 186, 7, 20);
+    wait_f(60);
+    tp(80, 155);
+    wait_f(8);
+    snap("add");
+    tp(100, 88 + 1 + 2 * 14 + 7);
+    wait_f(30);
+    snap("synth");
+    tp(247, 28);
+    wait_f(10);
+    tp(75, RY(6, 5));
+    tp(75, RY(6, 5));
+    wait_f(20);
+    snap("piano");
+    {
+        static const int nx[6] = { 0, 3, 6, 8, 10, 13 }, ny[6] = { 6, 4, 6, 3, 2, 4 };
+        for (int i = 0; i < 6; i++) tp(24 + 14 * nx[i] + 3, 26 + 8 * ny[i] + 3);
+    }
+    wait_f(90);
+    snap("melody");
+    tp(DK(0));
+    wait_f(10);
+    for (int b = 0; b < 4; b++) tp(42 + 19 * b + 5, 27 + 5);
+    key(KEY_SELECT);
+    wait_f(10);
+    key(KEY_START);
+    wait_f(4);
+    key(KEY_START);
+    snap("song");
+    wait_f(400);
+    key(KEY_START);
+    wait_f(10);
+    key(KEY_L | KEY_X);
+    wait_f(20);
+    tp(128, 68);
+    wait_f(40);
+    snap("shared");
+    wait_f(60);
+}
+
+static void scene_dbg(void)
+{
+    tp(8, 8);
+    tp(44, 7);
+    tp(136, 159);
+    wait_f(6);
+    snap("newlist");
+    tp(100, 34 + 2 * 14 + 7);
+    snap("picked");
+    tp(200, 159);
+    wait_f(30);
+    snap("empty");
+    vstart();
+    steps(5, 0, "x.....x...x.....");
+    snap("t1");
+    T += 6;
+    snap("t2");
+}
+
+static void scene_fz_chop(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    hold_at(75, 131, 32);
+    tp(80, 68);
+    wait_f(10);
+    tp(30, 46);
+    wait_f(20);
+    tp(184, 7);
+    wait_f(10);
+    tp(60, 20);
+    wait_f(20);
+    tp(60, 20);
+    wait_f(30);
+    tp(DK(1));
+    wait_f(10);
+    hold_at(75, 131, 32);
+    tp(80, 138);
+    wait_f(30);
+}
+
+static void scene_fz_rec(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    tp(80, 155);
+    wait_f(10);
+    tp(100, 166);
+    wait_f(30);
+}
+
+static void scene_fz_lane(void)
+{
+    key(KEY_SELECT);
+    tp(DK(4));
+    tp(2 + 1 * 28 + 10, 60);
+    tp(236, 182);
+    tp(234, 27);
+    {
+        static const int p[] = { 25, 140, 25, 85, 25, 135 };
+        path(p, 3, 45);
+    }
+    tp(234, 27);
+    tp(236, 182);
+    tp(DK(0));
+    wait_f(20);
+}
+
+static void scene(const char *name)
+{
+    T = O + 10;
+    if (!strcmp(name, "swing")) scene_swing();
+    else if (!strcmp(name, "auto")) scene_auto();
+    else if (!strcmp(name, "chop")) scene_chop();
+    else if (!strcmp(name, "rec")) scene_rec();
+    else if (!strcmp(name, "export")) scene_export();
+    else if (!strcmp(name, "cook")) scene_cook();
+    else if (!strcmp(name, "dbg")) scene_dbg();
+    else if (!strcmp(name, "fz_chop")) scene_fz_chop();
+    else if (!strcmp(name, "fz_rec")) scene_fz_rec();
+    else if (!strcmp(name, "fz_lane")) scene_fz_lane();
+    stopAt = T + 2;
+    if (getenv("FUZZ")) {
+        s_fz = strtoull(getenv("FUZZ"), NULL, 10) * 2654435761ULL + 7;
+        s_fuzzFrom = T;
+        stopAt = T + (getenv("FUZZ_FRAMES") ? atol(getenv("FUZZ_FRAMES")) : 8000);
+    }
+}

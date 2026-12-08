@@ -543,6 +543,22 @@ static void test_chop(void)
     CHECK(n == 4);
     for (int h = 1; h < 4 && h < n; h++) CHECK((int)out[h] > hits[h] - 300 && (int)out[h] <= hits[h] + 10);
     CHECK(chop_even(N, 8, out) == 8 && out[1] == 4000 && out[7] == 28000);
+
+    static int16_t w[1000];
+    for (int i = 0; i < 1000; i++) w[i] = (int16_t)(10000 * sin(i * 2 * 3.14159265 / 100.0 + 0.3));
+    uint32_t z = chop_zero(w, 1000, 520, 100);
+    CHECK(z > 0 && z < 1000 && ((w[z - 1] < 0) != (w[z] < 0) || w[z] == 0) && z >= 470 && z <= 570);
+    CHECK(chop_zero(w, 1000, 0, 100) == 0);
+    for (int i = 0; i < 1000; i++) w[i] = 12000;
+    chop_fade(w, 1000, 64, 128);
+    CHECK(w[0] == 0 && w[999] == 0 && w[32] < 12000 && w[500] == 12000 && w[64] == 12000);
+    uint32_t m[16] = { 0, 100, 300 };
+    int n2 = 3;
+    CHECK(chop_add(m, n2, 16, 200) == 2);
+    n2++;
+    CHECK(m[0] == 0 && m[1] == 100 && m[2] == 200 && m[3] == 300);
+    CHECK(chop_add(m, n2, 16, 200) == -1);
+    CHECK(chop_add(m, 16, 16, 900) == -1);
 }
 
 #include "../tools/sounds/libout.h"

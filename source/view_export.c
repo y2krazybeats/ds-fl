@@ -32,7 +32,7 @@ static void safe_name(const char *src, char *out, int n)
     }
     while (j && out[j - 1] == ' ') j--;
     out[j] = 0;
-    if (!j) snprintf(out, (size_t)n, "Untitled");
+    if (!j) snprintf(out, (size_t)n, "My beat");
 }
 
 static int exists(const char *p)
@@ -49,7 +49,7 @@ static void unique(char *out, int n, const char *dir, const char *base, const ch
 
 static int project_dir(App *a, char *dir, int n, char *nm, int nn)
 {
-    safe_name(a->proj.name[0] ? a->proj.name : "Untitled", nm, nn);
+    safe_name(a->proj.name[0] ? a->proj.name : "My beat", nm, nn);
     snprintf(dir, (size_t)n, "%s/exports", storage_root());
     mkdir(dir, 0777);
     snprintf(dir, (size_t)n, "%s/exports/%s", storage_root(), nm);
@@ -119,7 +119,7 @@ void export_draw(App *a, Surf *s)
         gfx_text(s, F_BODY, EX_X + 44, y + 1, lab[i], C_TEXT);
         gfx_text(s, F_SMALL, EX_X + 44, y + 13, sub[i], C_TEXT_DIM);
     }
-    safe_name(a->proj.name[0] ? a->proj.name : "Untitled", nm, sizeof(nm));
+    safe_name(a->proj.name[0] ? a->proj.name : "My beat", nm, sizeof(nm));
     snprintf(t, sizeof(t), "Saves to dsfl/exports/%s/", nm);
     gfx_text_fit(s, F_SMALL, EX_X + 8, OPT_Y + 3 * (OPT_H + 4) + 1, EX_W - 16, t, C_TEXT_DIM);
 }
@@ -130,10 +130,16 @@ void export_draw(App *a, Surf *s)
 #define CAN_X (PG_X + PG_W / 2 - 30)
 #define CAN_Y (PG_Y + 46)
 
+static int s_dimmed;
+
 static void progress(int pct)
 {
     Surf *s = &g_bot;
-    gfx_blend(s, 0, 0, GW, DOCK_Y, HEXC(0x000000), 6);
+    if (!s_dimmed) {
+        gfx_blend(s, 0, 0, GW, DOCK_Y, HEXC(0x000000), 6);
+        ui_rows(s, 0, DOCK_Y);
+        s_dimmed = 1;
+    }
     ui_window(s, PG_X, PG_Y, PG_W, 70, "Exporting");
     gfx_text_fit(s, F_SMALL, PG_X + 10, PG_Y + 17, PG_W - 20, s_what, C_TEXT);
     int all = s_steps ? s_steps : 1, p = (s_step * 100 + (pct > 100 ? 100 : pct)) / all;
@@ -172,6 +178,7 @@ static int room_for(App *a, uint64_t need)
     progress(0);
     uint64_t have = free_bytes();
     if (have == (uint64_t)-1 || have >= need + 256 * 1024) return 1;
+    s_dimmed = 0;
     char l1[44], l2[44];
     snprintf(l1, sizeof(l1), "This needs about %lu KB,", (unsigned long)(need / 1024 + 256));
     snprintf(l2, sizeof(l2), "the card has %lu KB free.", (unsigned long)(have / 1024));
@@ -209,6 +216,7 @@ static int used_tracks(App *a, uint16_t *mask, int *count)
 
 static void finish(App *a, int ok, const char *msg)
 {
+    s_dimmed = 0;
     a->expOpen = 0;
     s_steps = 0;
     s_step = 0;

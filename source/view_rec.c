@@ -25,6 +25,8 @@ static volatile int s_state;
 static int s_count = 1, s_metro = 1, s_wasMetro, s_drag, s_micOn;
 static int8_t s_lo[240], s_hi[240];
 static App *s_app;
+static uint32_t probe_room(void);
+static uint32_t s_room;
 
 static void mic_cb(void *buf, int length)
 {
@@ -77,6 +79,7 @@ void rec_open(App *a)
     s_state = R_IDLE;
     s_peak = 0;
     drop_take();
+    s_room = probe_room();
     mic_on();
     if (!s_micOn) app_status(a, "The mic didn't start");
     else app_status(a, "Mic is live: tap REC");
@@ -100,7 +103,22 @@ static uint32_t budget(void)
 {
     uint32_t used = audio_ram_used(), all = audio_ram_budget();
     uint32_t free = all > used + 256 * 1024 ? all - used - 256 * 1024 : 0;
-    return free > MAX_BYTES ? MAX_BYTES : free;
+    if (free > MAX_BYTES) free = MAX_BYTES;
+    return free < s_room ? free : s_room;
+}
+
+static uint32_t probe_room(void)
+{
+    uint32_t bytes = MAX_BYTES;
+    while (bytes >= MIC_RATE * 2) {
+        void *p = malloc(bytes + 128 * 1024);
+        if (p) {
+            free(p);
+            return bytes;
+        }
+        bytes = bytes * 3 / 4;
+    }
+    return 0;
 }
 
 static int seconds_left(void)
@@ -113,7 +131,7 @@ static void start_take(App *a)
 {
     uint32_t bytes = budget() & ~3u;
     s_take = NULL;
-    while (bytes >= MIC_RATE * 2 && !(s_take = (int16_t *)malloc(bytes))) bytes /= 2;
+    while (bytes >= MIC_RATE * 2 && !(s_take = (int16_t *)malloc(bytes))) bytes = (bytes * 3 / 4) & ~3u;
     if (!s_take) {
         app_popup(a, "Not enough memory", "There's no room for a take.", "Delete a big sample or two", "and try again.");
         return;
@@ -364,6 +382,7 @@ void rec_input(App *a, Input *in)
             else if (x < 174) {
                 drop_take();
                 s_state = R_IDLE;
+                s_room = probe_room();
                 mic_on();
                 app_status(a, "Ready for another take");
             } else save(a);
