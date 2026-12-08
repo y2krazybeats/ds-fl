@@ -306,6 +306,7 @@ int engine_channel_dup(Project *p, int ch)
         if (p->clips[i].used && (p->clips[i].flags & CLIP_AUDIO) && p->clips[i].pat >= d) p->clips[i].pat++;
     for (int m = 0; m <= DSFL_MIX_INSERTS; m++)
         if (p->mix[m].duckSrc > d) p->mix[m].duckSrc++;
+    auto_channel_inserted(p, d);
     p->ch[d] = p->ch[ch];
     for (int pt = 0; pt < DSFL_PATTERNS; pt++) memcpy(p->pat[pt].steps[d], p->pat[pt].steps[ch], sizeof(p->pat[pt].steps[d]));
     int n = p->noteCount;

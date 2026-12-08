@@ -11,7 +11,7 @@ affiliated with or endorsed by Image-Line.
 
 ## Download
 
-Get `DS-FL-v1.0.0.zip` from [`builds/released`](builds/released) or the [releases](../../releases) page.
+Get `DS-FL-v1.1.0.zip` from the [releases](../../releases) page.
 
 Inside is a `dsfl` folder that goes on your SD card (the app, three drum kits, the General MIDI
 sounds and an empty samples folder) and a `HOW TO INSTALL.txt` with the same steps as below.
@@ -22,7 +22,7 @@ You need a DSi or DSi XL with [TWiLight Menu++](https://github.com/DS-Homebrew/T
 about 40 MB free on the SD card. The General MIDI bank is a lot of small files, so it takes more
 space than you'd expect. Leave room for your own sounds too.
 
-1. Unzip `DS-FL-v1.0.0.zip`.
+1. Unzip `DS-FL-v1.1.0.zip`.
 2. Copy the `dsfl` folder to the top of your SD card, next to the `_nds` folder.
 3. Open TWiLight Menu++ and start `dsfl/DS-FL.nds`.
 
@@ -34,6 +34,32 @@ don't get touched.
 It also runs on a DS or DS Lite with a flashcart, but you get less room for samples and no Syrum,
 since Syrum needs the DSi's extra memory.
 
+## 3DS / 2DS
+
+DS-FL runs on a 3DS or 2DS in DSi mode through nds-bootstrap. You need a 3DS with custom firmware and
+TWiLight Menu++ (with nds-bootstrap) already set up on the SD card. If you don't have that yet, follow
+the guide at [3ds.hacks.guide](https://3ds.hacks.guide/) and then install TWiLight Menu++ first.
+
+The easy way, with Universal-Updater:
+
+1. In Universal-Updater, open the store list and add this store:
+   `https://raw.githubusercontent.com/y2krazybeats/ds-fl/main/ds-fl.unistore`
+2. Open DS-FL and pick "Install everything (first time)". Later, "Update DS-FL only" is all you need.
+3. DS-FL shows up on the HOME Menu.
+
+By hand:
+
+1. Copy the `dsfl` folder from the zip to the root of the SD card, same as on a DSi.
+2. Get `bootstrap.cia` from [YANBF](https://github.com/YANBForwarder/YANBF/releases) and the "DS Game
+   Forwarder pack" from [NTR_Forwarder](https://github.com/RocketRobz/NTR_Forwarder/releases). Copy the
+   contents of the pack's "for SD card root" folder to the root of the SD card.
+3. Copy `bootstrap.cia` and `3DS/DS-FL.cia` (from the zip) to the card and install both with FBI.
+4. Start DS-FL from the HOME Menu.
+
+The CIA is a forwarder: it starts `dsfl/DS-FL.nds` through nds-bootstrap, so DS-FL can still read and
+write your SD card. Keep the `.nds` in `dsfl/`, or the icon won't find it. You can also just start
+`dsfl/DS-FL.nds` from TWiLight Menu++ like on a DSi.
+
 ## What you can make beats with
 
 Tap "+ Add" at the bottom of the channel rack to add a channel.
@@ -41,6 +67,7 @@ Tap "+ Add" at the bottom of the channel rack to add a channel.
 | Instrument | What it does |
 |---|---|
 | Sampler | Plays any WAV. One-shots, tempo-synced loops, or a slicer that chops a loop across the keys. |
+| Mic recording | Record your voice (or anything) with the DS mic, straight into a new sampler channel. |
 | DS Synth | Two oscillators, a filter and an envelope. 36 presets (leads, pads, keys, plucks, basses, brass, FX). |
 | Wave Draw | Draw one cycle of a waveform with the stylus and play it. You can start from a sine, saw, square, triangle, smooth or random shape. |
 | DS Rompler | 47 sampled instruments built into the app: pianos, organs, guitars, basses, strings, winds, mallets and choirs. |
@@ -59,7 +86,9 @@ and chord pads. The 42 presets cover leads, basses (growls, wobbles, reese, ridd
 bells, keys, chords and brass, plus an init patch to start from scratch.
 
 To open it, add a Syrum channel. To get back into it later, select the channel and tap the swap
-button in the dock, or hold the channel name and pick "Plugin window". It takes over both screens.
+button in the dock (or hold the channel name and pick "Plugin window"), then tap "Open Syrum". That
+window also has four macro knobs (cutoff, resonance, wavetable position and reverb) that you can automate.
+The editor takes over both screens.
 
 - L and R flip through the pages: OSC A, OSC B, FILTER, MOD, FX and GLOBAL.
 - Up and Down change the preset. Left and Right move the keyboard up or down an octave.
@@ -83,17 +112,58 @@ Volume, pan and the mixer insert still work after rendering. The sound, notes an
 instrument itself are printed into the WAV. If you change your mind, pick "Unrender" on the same
 channel and you get the instrument and its notes back. Rendered files are saved in `dsfl/bounces/`.
 
+## Automation
+
+Go to tweak mode (the swap button at the right of the dock), tap REC and move knobs while the beat
+plays. Every knob you touch gets a lane under the playlist. Drag the track names up to scroll down to
+the lanes. On a lane you can draw a new shape with the stylus or drag the points around, and Y deletes
+the point you picked. With the Del tool, tapping a lane's name deletes the whole lane. A beat can have 8 lanes.
+
+Automation plays in SONG mode and follows the playlist. If you're in PAT mode, REC switches to SONG
+mode for you.
+
+## Chop
+
+Hold a sampler channel and pick "Chop sample..." (or tap Chop in the sampler window). Slice the sample
+into 4, 8 or 16 even parts, or on the hits. Tap a slice to hear it, drag a line to move it, and use + Add
+and - Delete to change them. Lines snap to the nearest zero crossing and each slice gets a tiny fade, so
+nothing clicks. Then:
+
+- Slices to piano roll: one channel plays the slices from C5 up, and the notes are laid out so it plays
+  the loop back as it was. The chopped file is saved in `dsfl/chops/`.
+- Slices to channels: each slice gets its own channel, with a step where it falls in the loop. The
+  original channel gets muted.
+
+## Mic recording
+
+\+ Add > Mic recording. Count-in (1 bar) and the metronome are switches at the top, and the meter shows
+the level. Tap the big button to record over your beat and tap it again to stop. Then drag the ends to
+trim, Normalize if it's quiet, and Save. Takes are 16 kHz mono and go to `dsfl/recordings/`. How long you
+can record depends on free memory; the screen tells you.
+
+## Export
+
+L+X, or File > Export. Pick the whole song or the pattern you're on, then:
+
+- Mix: one WAV, plus the share card picture.
+- Stems: one WAV per mixer track, in a folder of their own.
+- MIDI: every channel as a track, laid out like your playlist. It opens in FL Studio.
+
+Files go to `dsfl/exports/<song name>/`. Nothing gets overwritten (you get `_2`, `_3` and so on), there's a
+Cancel button, and DS-FL checks the card has room before it starts. Automation is printed into the audio.
+
 ## Everything else
 
-- Channel rack: up to 16 channels, 16 to 64 steps, rolls, a velocity graph, mute and solo.
+- Channel rack: up to 16 channels, 16 to 64 steps, rolls, a velocity graph, mute and solo, and a swing
+  knob (0 to 75%). Hold a channel > Ignore swing keeps that one straight.
 - Piano roll: draw, move, resize and select notes. Slide notes for 808 glides. Copy and paste bars.
 - Playlist: pattern clips and audio clips, a loop region, play from any bar, and track mute.
 - Mixer: 8 inserts and a master, with 3-band EQ, tempo-synced delay, reverb and sidechain ducking.
   The master has a soft clipper.
 - Pads: 16 drum pads, chord pads with an arpeggiator, and an XY pad for filter and delay throws. You
   can record from the pads with a count-in.
-- Projects: as many songs as your card holds, autosave, undo and redo, and WAV export with a share
-  card. File > New... starts you on a starter beat or a 10-step tutorial.
+- Projects: as many songs as your card holds, autosave, undo and redo. File > New... starts you on a
+  starter beat, an empty project or a 10-step tutorial.
 - MIDI import: turn a `.mid` into a project that uses your drum kit and the General MIDI sounds.
 - Looks: five themes and a colour editor, spectrum and waveform visualizers, and picture help on
   every screen.
@@ -121,7 +191,7 @@ This is how you move stuff between the DS and your phone or computer.
 | L + SELECT | Main menu (File, Look, Settings, Help) |
 | R + SELECT | Metronome |
 | L + B / R + B | Undo / redo |
-| L + X | Export a WAV (the pattern loop, or the whole song in song mode) |
+| L + X | Export: mix, stems or MIDI |
 | L + R | Next view |
 | X | Next knob on the top screen |
 | Left / Right | Turn that knob (hold R for bigger steps) |
@@ -170,12 +240,11 @@ under + Add > My SoundFonts.
 
 | Folder | What's in it |
 |---|---|
-| `builds/released/` | The release zip |
 | `source/` | DS-FL itself, written in C |
 | `source/syrum/` | The Syrum synth engine and its editor |
 | `tools/` | Asset generators, the General MIDI bank builder and the release packager |
 | `tests/` | Unit tests, plus a simulator that runs the real app on a PC and screenshots every screen |
-| `assets/` | The drum kits that go in the zip |
+| `assets/` | The drum kits that go in the zip, and the 3DS banner |
 | `docs/` | The install guide from the zip, and the demo GIF |
 
 ## Building it yourself
@@ -200,11 +269,13 @@ To build the General MIDI bank from the TimGM6mb SoundFont and package the relea
 ```
 gcc -O2 -Isource tools/sounds/adpcm_enc.c -o /tmp/adpcm_enc
 python3 tools/sounds/gm.py /usr/share/sounds/sf2/TimGM6mb.sf2 library   # needs numpy, scipy and ffmpeg
-bash tools/package.sh v1.0.0
+bash tools/package.sh v1.1.0
 ```
 
 The tests run on a regular PC. `.github/workflows/build.yml` lists them all. `tests/build_sim.sh` and
 `tests/run_sim.sh` run the actual app against fake DS hardware and save a picture of every screen.
+`tests/run_scenes.sh` plays through each feature the same way. The 3DS CIA is built in CI with the YANBF
+generator.
 `DESIGN.md` has the layout rules the screens follow. A new version heading at the top of `CHANGELOG.md` gets built and
 published as a release when it lands on `main` (pushing a `v` tag works too).
 

@@ -59,7 +59,7 @@ static void scene_swing(void)
     tp(80, 60 + 1 + 6 * 14 + 7);
     snap("hat_straight");
     wait_f(150);
-    drg(168, 7, 120, 7, 30);
+    drg(168, 7, 60, 7, 30);
     snap("swing_off");
     wait_f(60);
     key(KEY_START);

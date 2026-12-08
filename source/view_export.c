@@ -136,6 +136,7 @@ static void progress(int pct)
 {
     Surf *s = &g_bot;
     if (!s_dimmed) {
+        gfx_fill(s, EX_X, EX_Y - 6, EX_W, 152, C_DESK);
         gfx_blend(s, 0, 0, GW, DOCK_Y, HEXC(0x000000), 6);
         ui_rows(s, 0, DOCK_Y);
         s_dimmed = 1;

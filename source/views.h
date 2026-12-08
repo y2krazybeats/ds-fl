@@ -170,6 +170,7 @@ void autorec_lane_label(const Project *p, int lane, char *top, int tn, char *bot
 void autorec_toggle(App *a);
 void autorec_value(App *a, int param);
 void autorec_tick(App *a);
+void autorec_forget(void);
 void autorec_format(int param, int v, char *out, int n);
 void ui_rec_button(App *a, Surf *s, int x, int y);
 void popup_draw(App *a, Surf *s);

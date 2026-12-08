@@ -506,6 +506,7 @@ void pl_touch(App *a, Input *in)
                         app_lock();
                         auto_remove(p, li);
                         app_unlock();
+                        autorec_forget();
                         a->plLane = -1;
                         a->plPt = -1;
                         clamp_rows(a);

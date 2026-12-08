@@ -88,6 +88,12 @@ static void snap_all(App *a)
     s_m[0] = 0;
     for (int i = 1; i < s_n; i++) s_m[i] = chop_zero(d, fr, s_m[i], rate / 50);
     for (int i = 1; i < s_n; i++)
+        for (int j = i; j > 0 && s_m[j] < s_m[j - 1]; j--) {
+            uint32_t t = s_m[j];
+            s_m[j] = s_m[j - 1];
+            s_m[j - 1] = t;
+        }
+    for (int i = 1; i < s_n; i++)
         if (s_m[i] <= s_m[i - 1] + 64) {
             for (int k = i; k + 1 < s_n; k++) s_m[k] = s_m[k + 1];
             s_n--;
@@ -208,7 +214,7 @@ void chop_draw(App *a, Surf *s)
 
     static const char *k_tool[3] = { "Hear", "+ Add", "- Delete" };
     for (int i = 0; i < 3; i++) ui_button(s, COL_X + i * 52, TOOL_Y, 50, 16, k_tool[i], s_tool == i);
-    gfx_text(s, F_SMALL, 168, TOOL_Y + 2, "Lines snap to 0", C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 164, TOOL_Y + 2, "Lines snap to zero", C_TEXT_DIM);
 
     ui_button(s, COL_X, OUT_Y, 118, 18, "Slices to piano roll", 0);
     ui_button(s, COL_X + 122, OUT_Y, 118, 18, "Slices to channels", 0);
@@ -237,6 +243,25 @@ static void base_name(App *a, char *out, int n)
     }
     if (!j) out[j++] = 'c';
     out[j] = 0;
+}
+
+static int exists(const char *full)
+{
+    struct stat st;
+    return stat(full, &st) == 0;
+}
+
+static void unique_rel(char *rel, int n, const char *fmt, const char *nm)
+{
+    char full[DSFL_PATH_MAX + 32];
+    snprintf(rel, (size_t)n, fmt, nm, "");
+    snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
+    for (int k = 2; k < 1000 && exists(full); k++) {
+        char suf[8];
+        snprintf(suf, sizeof(suf), "_%d", k);
+        snprintf(rel, (size_t)n, fmt, nm, suf);
+        snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
+    }
 }
 
 static int write_faded(const int16_t *d, uint32_t n, uint32_t rate, const char *path)
@@ -268,7 +293,7 @@ static void to_piano(App *a)
     }
     char nm[16], rel[DSFL_PATH_MAX], full[DSFL_PATH_MAX + 32];
     base_name(a, nm, sizeof(nm));
-    snprintf(rel, sizeof(rel), "chops/%s_chop.wav", nm);
+    unique_rel(rel, sizeof(rel), "chops/%s_chop%s.wav", nm);
     snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
     int16_t *b = (int16_t *)malloc((size_t)fr * 2 + 2);
     if (!b) {
@@ -292,7 +317,10 @@ static void to_piano(App *a)
     }
     char keepName[DSFL_NAME_MAX];
     memcpy(keepName, p->ch[ch].name, sizeof(keepName));
-    if (!act_load_sample(a, ch, rel)) return;
+    if (!act_load_sample(a, ch, rel)) {
+        remove(full);
+        return;
+    }
     memcpy(p->ch[ch].name, keepName, sizeof(keepName));
     p->ch[ch].srcBpm = srcBpm;
     mix_data(a, &fr, &rate);
@@ -300,16 +328,30 @@ static void to_piano(App *a)
     memcpy(s_m, keep, sizeof(keep));
     apply(a);
 
-    app_lock();
-    int pat = p->curPat;
-    engine_clear_channel(p, pat, ch);
-    for (int i = p->noteCount - 1; i >= 0; i--)
-        if (p->notes[i].ch == ch && p->notes[i].pat == pat) engine_note_remove(p, i);
     uint32_t endT = to_ticks(a, fr, rate);
     int steps = (int)((endT + DSFL_TICKS_PER_STEP * 16 - 1) / (DSFL_TICKS_PER_STEP * 16)) * 16;
     if (steps < 16) steps = 16;
     if (steps > DSFL_MAX_STEPS) steps = DSFL_MAX_STEPS;
-    if (p->pat[pat].lenSteps < steps) p->pat[pat].lenSteps = (uint8_t)steps;
+    int pat = p->curPat, moved = 0;
+    if (p->pat[pat].lenSteps < steps) {
+        for (int k = 0; k < DSFL_PATTERNS; k++)
+            if (k != pat && engine_pattern_empty(p, k)) {
+                pat = k;
+                moved = 1;
+                break;
+            }
+    }
+    app_lock();
+    engine_clear_channel(p, pat, ch);
+    for (int i = p->noteCount - 1; i >= 0; i--)
+        if (p->notes[i].ch == ch && p->notes[i].pat == pat) engine_note_remove(p, i);
+    if (moved) {
+        p->pat[pat].lenSteps = (uint8_t)steps;
+        char cn[DSFL_NAME_MAX];
+        memcpy(cn, p->ch[ch].name, sizeof(cn));
+        cn[DSFL_NAME_MAX - 1] = 0;
+        snprintf(p->pat[pat].name, sizeof(p->pat[pat].name), "%s", cn);
+    }
     uint32_t lim = (uint32_t)p->pat[pat].lenSteps * DSFL_TICKS_PER_STEP;
     int placed = 0;
     for (int i = 0; i < s_n; i++) {
@@ -328,11 +370,13 @@ static void to_piano(App *a)
     }
     engine_rebuild_cache(p);
     app_unlock();
-    char m[56];
-    snprintf(m, sizeof(m), "%d slices on keys C5 up, %d notes placed", s_n, placed);
-    app_status(a, m);
+    char m[64];
+    if (moved) snprintf(m, sizeof(m), "%d slices on C5 up, in pattern \"%.11s\"", s_n, p->pat[pat].name);
+    else snprintf(m, sizeof(m), "%d slices on keys C5 up, %d notes placed", s_n, placed);
     a->chopOpen = 0;
+    if (moved) act_set_pattern(a, pat);
     act_set_view(a, VIEW_PIANO);
+    app_status(a, m);
     ui_mark_all(a);
 }
 
@@ -356,7 +400,9 @@ static void to_channels(App *a)
     }
     char nm[16], dir[DSFL_PATH_MAX], rel[DSFL_PATH_MAX], full[DSFL_PATH_MAX + 40];
     base_name(a, nm, sizeof(nm));
-    snprintf(dir, sizeof(dir), "%s/chops/%s", storage_root(), nm);
+    char sub[DSFL_PATH_MAX];
+    unique_rel(sub, sizeof(sub), "chops/%s%s", nm);
+    snprintf(dir, sizeof(dir), "%s/%s", storage_root(), sub);
     if (!mk_dir(dir)) {
         app_status(a, "Can't make the chops folder");
         return;
@@ -368,11 +414,17 @@ static void to_channels(App *a)
     memcpy(srcName, p->ch[src].name, sizeof(srcName));
     for (int i = 0; i < n; i++) {
         uint32_t st = pos[i], en = i + 1 < n ? pos[i + 1] : fr;
-        snprintf(rel, sizeof(rel), "chops/%s/%s_%02d.wav", nm, nm, i + 1);
+        snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1);
         snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
         d = mix_data(a, &fr, &rate);
         if (en <= st || !write_faded(d + st, en - st, rate, full)) {
-            app_status(a, "Write failed (SD full?)");
+            for (int k = 0; k <= i; k++) {
+                snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, k + 1);
+                snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
+                remove(full);
+            }
+            remove(dir);
+            app_status(a, en <= st ? "A slice is empty: move the lines apart" : "Write failed (SD full?)");
             return;
         }
     }
@@ -381,8 +433,14 @@ static void to_channels(App *a)
     for (int i = 0; i < n; i++) {
         int ch = act_add_channel(a, CH_SAMPLER, KIT_PERC);
         if (ch < 0) break;
-        snprintf(rel, sizeof(rel), "chops/%s/%s_%02d.wav", nm, nm, i + 1);
-        act_load_sample(a, ch, rel);
+        snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1);
+        if (!act_load_sample(a, ch, rel)) {
+            app_lock();
+            engine_channel_delete(p, ch);
+            app_unlock();
+            audio_channels_shifted(ch);
+            break;
+        }
         char cn[24];
         snprintf(cn, sizeof(cn), "%.4s %d", srcName, i + 1);
         memcpy(p->ch[ch].name, cn, DSFL_NAME_MAX - 1);
@@ -401,8 +459,9 @@ static void to_channels(App *a)
     app_lock();
     p->ch[src].mute = 1;
     app_unlock();
-    char m[56];
-    snprintf(m, sizeof(m), "%d channels made, %.7s muted", made, srcName);
+    char m[64];
+    if (made < n) snprintf(m, sizeof(m), "Out of memory after %d of %d slices", made, n);
+    else snprintf(m, sizeof(m), "%d channels made, %.7s muted", made, srcName);
     app_status(a, m);
     a->chopOpen = 0;
     act_select_channel(a, first);
@@ -430,7 +489,11 @@ void chop_input(App *a, Input *in)
         if (s_drag) {
             uint32_t fr, rate;
             const int16_t *d = mix_data(a, &fr, &rate);
-            if (s_sel > 0 && s_sel < s_n) s_m[s_sel] = chop_zero(d, fr, s_m[s_sel], rate / 50);
+            if (s_sel > 0 && s_sel < s_n) {
+                uint32_t z = chop_zero(d, fr, s_m[s_sel], rate / 50), lo = s_m[s_sel - 1] + 64;
+                uint32_t hi = s_sel + 1 < s_n ? s_m[s_sel + 1] - 64 : fr - 64;
+                if (z >= lo && z <= hi) s_m[s_sel] = z;
+            }
             apply(a);
             if (s_sel >= 0) hear(a, s_sel);
         }

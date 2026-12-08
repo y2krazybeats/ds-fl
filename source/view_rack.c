@@ -642,6 +642,7 @@ void rack_touch(App *a, Input *in)
             else if (x >= 146 && x < 161) set_len(a, pt->lenSteps + 16);
             else if (x >= 161 && x < 195) {
                 a->drag = D_SWING;
+                a->plMoved = 0;
                 a->dragB = p->swing;
                 a->param = P_SWING;
                 app_status(a, "Swing: drag right / left (every 2nd 16th)");
@@ -756,7 +757,10 @@ void rack_touch(App *a, Input *in)
         break;
     }
     case D_SWING: {
-        int v = a->dragB + (in->tx - in->startX) - dy / 2;
+        int ddx = in->tx - in->startX;
+        if (!a->plMoved && ddx > -5 && ddx < 5 && dy > -5 && dy < 5) break;
+        a->plMoved = 1;
+        int v = a->dragB + ddx - dy / 2;
         v = v < 0 ? 0 : v > DSFL_SWING_MAX ? DSFL_SWING_MAX : v;
         if (v != p->swing) {
             param_set(a, P_SWING, v);

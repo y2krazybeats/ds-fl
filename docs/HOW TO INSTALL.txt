@@ -17,6 +17,18 @@ Install
   Won't start? In TWiLight Menu++ select DS-FL, press Y for its settings
   and set "Run in" to "DSi mode".
 
+3DS / 2DS
+  You need custom firmware and TWiLight Menu++ (with nds-bootstrap)
+  already on the SD card.
+  - Easiest: in Universal-Updater add the store
+    https://raw.githubusercontent.com/y2krazybeats/ds-fl/main/ds-fl.unistore
+    and pick "Install everything (first time)".
+  - By hand: copy the dsfl folder as above, copy the "for SD card root"
+    files from the DS Game Forwarder pack (github.com/RocketRobz/NTR_Forwarder)
+    to the card, then install bootstrap.cia (github.com/YANBForwarder/YANBF)
+    and 3DS/DS-FL.cia from this zip with FBI.
+  - Keep DS-FL.nds in the dsfl folder: the HOME Menu icon starts it from there.
+
 Drum kits
   - Three Y2KRAZY kits are in dsfl/kits. In DS-FL open the browser,
     tap Kits and pick one.

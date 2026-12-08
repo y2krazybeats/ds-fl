@@ -233,8 +233,17 @@ static void save(App *a)
     s_state = 0;
     a->recOpen = 0;
     int ch = act_add_channel(a, CH_SAMPLER, KIT_PERC);
+    if (ch >= 0 && !act_load_sample(a, ch, rel)) {
+        app_lock();
+        engine_channel_delete(&a->proj, ch);
+        app_unlock();
+        audio_channels_shifted(ch);
+        app_popup(a, "Take saved, not loaded", "It's in dsfl/recordings, but there", "isn't enough memory to play it.",
+                "Free some and load it from the browser.");
+        ui_mark_all(a);
+        return;
+    }
     if (ch >= 0) {
-        act_load_sample(a, ch, rel);
         char cn[16];
         snprintf(cn, sizeof(cn), "Take %d", k % 100);
         memcpy(a->proj.ch[ch].name, cn, DSFL_NAME_MAX - 1);
@@ -268,8 +277,8 @@ void rec_draw(App *a, Surf *s)
     ui_titlebar_to(s, "Mic recording", NULL, GW - 16);
     ui_close(s, GW - 7, 7);
     if (s_state != R_EDIT) {
-        ui_button(s, COL_X, 18, 72, 15, "Count-in", s_count);
-        ui_button(s, COL_X + 76, 18, 72, 15, "Metronome", s_metro);
+        ui_button(s, COL_X, 18, 72, 15, s_count ? "Count-in: on" : "Count-in: off", s_count);
+        ui_button(s, COL_X + 76, 18, 72, 15, s_metro ? "Metro: on" : "Metro: off", s_metro);
         snprintf(t, sizeof(t), "%d BPM", a->proj.bpm);
         gfx_text_r(s, F_SMALL, 248, 19, t, C_TEXT_DIM);
         gfx_text(s, F_SMALL, COL_X, MT_Y - 1, "IN", C_TEXT_DIM);
@@ -317,6 +326,7 @@ int rec_tick(App *a)
     int pk = s_peak;
     s_peak = pk * 7 / 8;
     int sec = (int)(s_len / MIC_RATE);
+    if (s_state == R_REC && a->statusTimer < 30) app_status(a, "Recording: tap the button to stop");
     if (s_state == R_REC && s_len >= s_cap) {
         stop_take(a);
         app_status(a, "Memory is full: take stopped");

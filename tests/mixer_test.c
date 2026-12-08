@@ -111,7 +111,7 @@ static void test_timing(void)
         printf("  swing 75%% on a channel set to ignore it: odd step off by %.1f samples\n", pos[1] - SP_STEP);
         CHECK(fabs(pos[1] - SP_STEP) <= 1.5);
     }
-    P.ch[0].flags &= (uint8_t)~CH_FLAG_NOSWING;
+    P.ch[0].flags = (uint8_t)(P.ch[0].flags & (0xFFu ^ CH_FLAG_NOSWING));
     setup_linear();
     P.pat[1].steps[0][0].on = 1;
     P.pat[1].steps[0][0].vel = 64;

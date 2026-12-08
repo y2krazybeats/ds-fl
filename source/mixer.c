@@ -1275,7 +1275,7 @@ HOT void mixer_render(Mixer *m, const Project *p, Transport *t, int16_t *out, ui
             m->absNow = t->abs;
             uint32_t abs0 = t->abs;
             transport_tick(t, p, &so);
-            if (t->abs != abs0 && (auto_apply((Project *)p, t->pos) & AUTO_CH_GAIN)) regain(m, p);
+            if (t->abs != abs0 && p->songMode && (auto_apply((Project *)p, t->pos) & AUTO_CH_GAIN)) regain(m, p);
             m->freeTick++;
             arp_tick(m, p, t->playing, t->abs - 1);
             if (m->repeatCh >= 0 && m->repeatTicks) {

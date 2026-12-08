@@ -618,6 +618,7 @@ ProjectResult project_save(const Project *p, const char *path)
         return PRJ_ERR_WRITE;
     }
     if (rename(tmp, path) != 0) {
+        remove(tmp);
         if (hadOld) rename(bak, path);
         return PRJ_ERR_WRITE;
     }

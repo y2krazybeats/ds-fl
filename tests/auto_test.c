@@ -44,6 +44,11 @@ static void lanes(void)
     engine_channel_delete(&P, 1);
     CHECK(auto_count(&P) == 2 && P.lane[0].param == P_CH_PAN && P.lane[0].idx == 2 && P.lane[1].param == P_MIX_VOL && P.lane[1].idx == 3);
     printf("  deleting a channel drops its lanes and shifts the others\n");
+    int dl = auto_add(&P, P_CH_FINE, 3);
+    engine_channel_dup(&P, 1);
+    CHECK(P.lane[0].idx == 3 && P.lane[dl].idx == 4);
+    auto_remove(&P, dl);
+    printf("  duplicating a channel keeps lanes on the right channels\n");
     CHECK(auto_find(&P, P_SWING, 5) < 0);
     int sw = auto_add(&P, P_SWING, 9);
     CHECK(sw >= 0 && P.lane[sw].idx == 0 && auto_find(&P, P_SWING, 4) == sw);
@@ -194,6 +199,9 @@ static void render(void)
     for (int c = 0; c < DSFL_CHANNELS; c++) P.ch[c].mixTrack = 0;
     P.pat[1].steps[0][0].on = 1;
     P.ch[0].vol = 127;
+    memset(P.clips, 0, sizeof(P.clips));
+    engine_clip_add(&P, 0, 0, 1);
+    P.songMode = 1;
     engine_rebuild_cache(&P);
     int k = auto_add(&P, P_CH_VOL, 0);
     auto_point_put(&P.lane[k], 0, 127);
@@ -219,6 +227,14 @@ static void render(void)
     double b = rms(out + 1024, 512);
     printf("  a held note fades with its volume lane: %.0f at the start, %.0f half way\n", a, b);
     CHECK(b < a * 0.7 && b > a * 0.15);
+    P.songMode = 0;
+    P.ch[0].vol = 127;
+    transport_start(&t);
+    mixer_start_transport(&M);
+    mixer_render(&M, &P, &t, out, 8192);
+    mixer_render(&M, &P, &t, out, 4096);
+    CHECK(P.ch[0].vol == 127);
+    printf("  in PAT mode the lanes leave the knobs alone\n");
     mixer_free(&M);
 }
 

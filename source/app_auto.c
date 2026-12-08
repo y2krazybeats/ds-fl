@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "audio_ds.h"
 #include "automation.h"
 #include "ui.h"
 #include "views.h"
@@ -16,7 +17,9 @@ int autorec_index(const App *a, int param)
     switch (auto_per_channel(param)) {
     case 0: return 0;
     case 1: return a->sel;
-    case 2: return a->mixSel;
+    case 2:
+        if (!a->mixSel && param != P_MIX_VOL) return -1;
+        return a->mixSel;
     default: return -1;
     }
 }
@@ -27,8 +30,15 @@ void autorec_lane_label(const Project *p, int lane, char *top, int tn, char *bot
     int kind = auto_per_channel(l->param);
     if (kind == 1) snprintf(top, (size_t)tn, "%s", p->ch[l->idx].name);
     else if (kind == 2) snprintf(top, (size_t)tn, "%s", l->idx ? p->mix[l->idx].name : "Master");
-    else snprintf(top, (size_t)tn, "Song");
+    else snprintf(top, (size_t)tn, "%s", auto_syrum_id(l->param) >= 0 ? "Syrum" : "Song");
     snprintf(bot, (size_t)bn, "%s", auto_param_name(l->param));
+}
+
+void autorec_forget(void)
+{
+    s_live = 0;
+    g_autoHold = 0;
+    for (int i = 0; i < DSFL_AUTO_LANES; i++) s_touch[i] = 0;
 }
 
 void autorec_toggle(App *a)
@@ -38,8 +48,13 @@ void autorec_toggle(App *a)
     s_fullWarned = 0;
     g_autoHold = 0;
     if (a->autoRec) {
+        if (!a->proj.songMode) {
+            int was = a->tr.playing;
+            if (was) audio_stop();
+            a->proj.songMode = 1;
+        }
         if (!a->tr.playing) act_play_toggle(a);
-        app_status(a, "REC: move a knob to record it");
+        app_status(a, "REC (song mode): move a knob to record it");
     } else app_status(a, "Recording off");
     ui_mark_all(a);
 }
@@ -60,7 +75,7 @@ void autorec_value(App *a, int param)
     if (idx < 0) return;
     Project *p = &a->proj;
     int lane = auto_find(p, param, idx);
-    if (!a->autoRec || !a->tr.playing || a->tr.countIn) {
+    if (!a->autoRec || !a->tr.playing || a->tr.countIn || !a->proj.songMode) {
         if (lane >= 0 && a->touchHeld) {
             s_touch[lane] = a->frameNo;
             g_autoHold |= (uint8_t)(1u << lane);
@@ -119,7 +134,7 @@ void autorec_tick(App *a)
     s_lastPos = a->tr.pos;
     uint8_t h = g_autoHold;
     for (int i = 0; i < DSFL_AUTO_LANES; i++)
-        if (((h >> i) & 1) && a->frameNo - s_touch[i] > 12) h &= (uint8_t) ~(1u << i);
+        if (((h >> i) & 1) && a->frameNo - s_touch[i] > 12) h = (uint8_t)(h & (0xFFu ^ (1u << i)));
     g_autoHold = h;
 }
 

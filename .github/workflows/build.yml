@@ -79,7 +79,7 @@ jobs:
           chmod +x generator makerom bannertool
           echo 980 > id.txt
           ./generator "$GITHUB_WORKSPACE/out/DS-FL.nds" -p /dsfl/DS-FL.nds -b "$GITHUB_WORKSPACE/assets/3ds/banner.png" \
-            -s "$GITHUB_WORKSPACE/assets/3ds/banner.wav" --static -o "$GITHUB_WORKSPACE/DS-FL.cia"
+            -s "$GITHUB_WORKSPACE/assets/3ds/banner.wav" -o "$GITHUB_WORKSPACE/DS-FL.cia"
           test -s "$GITHUB_WORKSPACE/DS-FL.cia"
       - uses: actions/upload-artifact@v4
         with:

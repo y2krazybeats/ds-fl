@@ -288,7 +288,7 @@ void plugin_draw(App *a, Surf *s)
         }
         wave_strip(a, s);
         uint32_t fr = audio_frames(a->sel), rate = audio_sample_rate(a->sel);
-        static const char *k_chop[5] = { "Auto", "4", "8", "16", "Off" };
+        static const char *k_chop[5] = { "Hits", "4", "8", "16", "Off" };
         static const int k_cx[6] = { 30, 62, 86, 110, 136, 166 };
         ui_button(s, 3, CHOP_Y, 26, 13, "Chop", 0);
         for (int i = 0; i < 5; i++) ui_button(s, k_cx[i], CHOP_Y, k_cx[i + 1] - k_cx[i] - 2, 13, k_chop[i], 0);

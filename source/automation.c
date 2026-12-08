@@ -39,10 +39,10 @@ static const AutoDef k_defs[] = {
     { P_SYN0 + SP_DEC, 0, 127, K_CH, "DEC" },
     { P_SYN0 + SP_SUS, 0, 127, K_CH, "SUS" },
     { P_SYN0 + SP_REL, 0, 127, K_CH, "REL" },
-    { P_SYR_CUT, 0, 127, K_CH, "CUT" },
-    { P_SYR_RES, 0, 127, K_CH, "RES" },
-    { P_SYR_WT, 0, 127, K_CH, "WT" },
-    { P_SYR_VERB, 0, 127, K_CH, "VERB" },
+    { P_SYR_CUT, 0, 127, K_GLOBAL, "CUT" },
+    { P_SYR_RES, 0, 127, K_GLOBAL, "RES" },
+    { P_SYR_WT, 0, 127, K_GLOBAL, "WT" },
+    { P_SYR_VERB, 0, 127, K_GLOBAL, "VERB" },
     { P_MIX_VOL, 0, 127, K_MIX, "VOL" },
     { P_MIX_PAN, -64, 63, K_MIX, "PAN" },
     { P_MIX_SEND, 0, 127, K_MIX, "DELAY" },
@@ -203,6 +203,14 @@ void auto_remove(Project *p, int lane)
     if (lane < 0 || lane >= DSFL_AUTO_LANES) return;
     for (int i = lane; i + 1 < DSFL_AUTO_LANES; i++) p->lane[i] = p->lane[i + 1];
     memset(&p->lane[DSFL_AUTO_LANES - 1], 0, sizeof(AutoLane));
+}
+
+void auto_channel_inserted(Project *p, int ch)
+{
+    for (int i = 0; i < DSFL_AUTO_LANES; i++) {
+        AutoLane *l = &p->lane[i];
+        if (l->used && auto_per_channel(l->param) == K_CH && l->idx >= ch && l->idx + 1 < DSFL_CHANNELS) l->idx++;
+    }
 }
 
 void auto_channel_deleted(Project *p, int ch)

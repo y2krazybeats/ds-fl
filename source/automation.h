@@ -23,6 +23,7 @@ int auto_count(const Project *p);
 int auto_add(Project *p, int param, int idx);
 void auto_remove(Project *p, int lane);
 void auto_channel_deleted(Project *p, int ch);
+void auto_channel_inserted(Project *p, int ch);
 
 int auto_value_at(const AutoLane *l, uint32_t t, int *out);
 int auto_point_near(const AutoLane *l, uint32_t t0, uint32_t t1);

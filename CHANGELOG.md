@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.1.0
+
+**Download `DS-FL-v1.1.0.zip` below.** Copy its `dsfl` folder over your old one (your songs, samples and
+kits stay put). On a 3DS, see the "3DS / 2DS" section of the README, or install it from Universal-Updater.
+
+New:
+
+- Automation. In tweak mode tap REC and move a knob while the song plays. Each knob you move gets its own
+  lane under the playlist (up to 8 a beat). Draw on a lane, drag the points, and Y deletes the one you picked.
+  Works on channel volume, pan, pitch, the synth knobs, mixer volume, pan, EQ and sends, swing and the
+  new Syrum macros.
+- Export to the SD card: L+X (or File > Export) gives you Mix, Stems (one WAV per mixer track) and MIDI, for
+  the whole song or just the pattern. Everything lands in `dsfl/exports/<song name>/`, nothing gets
+  overwritten, there's a progress bar with Cancel, and it checks the card has room first.
+- Mic recording: + Add > Mic recording. Count-in, metronome and a level meter, then trim, normalize and
+  save. The take goes to `dsfl/recordings/` and drops into a new sampler channel.
+- Chop view: hold a sampler channel > Chop sample... (or the Chop button in the sampler). Slice into 4, 8
+  or 16 parts or on the hits, then add, move or delete lines; they snap to zero crossings and every slice
+  gets a short fade. Send the slices to the piano roll (C5 and up) or out to their own channels.
+- Swing knob in the channel rack title bar, 0 to 75%. Any channel can ignore it (hold the channel >
+  Ignore swing) so hi-hat rolls stay tight.
+- 3DS / 2DS: a forwarder CIA (DS-FL on the HOME Menu) and a Universal-Updater store.
+- Syrum gets a plugin window with four macro knobs (cutoff, resonance, wavetable position, reverb).
+  "Open Syrum" in it takes you to the full editor.
+- File > New... has an Empty project (just the kit, nothing programmed).
+- Help pages for automation, chop, mic recording and export.
+
+Changed:
+
+- Songs are saved as version 4. Songs from 1.0 open fine (their swing is converted so it sounds the same),
+  but 1.0 can't open songs saved in 1.1.
+- Swing now goes from 0 to 75% and pushes the second 16th later than before at the same number.
+- L+X opens the export window instead of exporting straight away. Press A in it for the old quick mix.
+- The piano roll title shows the channel name in full.
+
 ## 1.0.0
 
 First public release.
