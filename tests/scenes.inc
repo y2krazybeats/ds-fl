@@ -37,6 +37,11 @@ static void snap(const char *name)
     char *n = malloc(48);
     snprintf(n, 48, "%02d_%s", s_snapN++, name);
     shot(T, n);
+    FILE *f = fopen("/tmp/sim/snaps.txt", s_snapN == 1 ? "w" : "a");
+    if (f) {
+        fprintf(f, "%s %ld\n", n, T);
+        fclose(f);
+    }
 }
 static void vstart(void) { s_vidFrom = T; }
 
@@ -232,56 +237,79 @@ static void scene_cook(void)
     wait_f(6);
     tp(100, 34 + 2 * 14 + 7);
     tp(200, 159);
-    wait_f(30);
+    wait_f(40);
     vstart();
     snap("empty");
+    wait_f(30);
     steps(5, 0, "x.....x...x.....");
-    snap("kick");
     steps(5, 1, "....x.......x...");
     snap("kick_clap");
     key(KEY_START);
-    steps(5, 2, "x.x.x.x.x.x.x.r.");
-    steps(5, 4, "...x......x..x..");
-    wait_f(30);
-    snap("drums");
-    drg(165, 7, 186, 7, 20);
     wait_f(60);
+    steps(5, 2, "x.x.x.x.x.x.x.r.");
+    wait_f(40);
+    steps(5, 4, "...x......x..x..");
+    wait_f(120);
+    snap("drums");
+    drg(165, 7, 186, 7, 24);
+    wait_f(150);
     tp(80, 155);
-    wait_f(8);
+    wait_f(20);
     snap("add");
     tp(100, 88 + 1 + 2 * 14 + 7);
-    wait_f(30);
+    wait_f(50);
     snap("synth");
     tp(247, 28);
-    wait_f(10);
-    tp(75, RY(6, 5));
-    tp(75, RY(6, 5));
     wait_f(20);
+    tp(75, RY(6, 5));
+    tp(75, RY(6, 5));
+    wait_f(30);
     snap("piano");
     {
         static const int nx[6] = { 0, 3, 6, 8, 10, 13 }, ny[6] = { 6, 4, 6, 3, 2, 4 };
-        for (int i = 0; i < 6; i++) tp(24 + 14 * nx[i] + 3, 26 + 8 * ny[i] + 3);
+        for (int i = 0; i < 6; i++) {
+            tp(24 + 14 * nx[i] + 3, 26 + 8 * ny[i] + 3);
+            wait_f(10);
+        }
     }
-    wait_f(90);
+    wait_f(200);
     snap("melody");
     tp(DK(0));
-    wait_f(10);
-    for (int b = 0; b < 4; b++) tp(42 + 19 * b + 5, 27 + 5);
+    wait_f(20);
+    for (int b = 0; b < 4; b++) {
+        tp(42 + 19 * b + 5, 27 + 5);
+        wait_f(6);
+    }
     key(KEY_SELECT);
     wait_f(10);
     key(KEY_START);
     wait_f(4);
     key(KEY_START);
     snap("song");
+    wait_f(200);
+    tp(DK(4));
+    wait_f(10);
+    tp(2 + 1 * 28 + 10, 60);
+    tp(236, 182);
+    wait_f(20);
+    tp(234, 27);
+    {
+        static const int p[] = { 25, 140, 25, 90, 25, 140, 25, 80, 25, 140 };
+        path(p, 5, 40);
+    }
+    tp(234, 27);
+    tp(236, 182);
+    snap("automated");
+    tp(DK(0));
     wait_f(400);
     key(KEY_START);
-    wait_f(10);
-    key(KEY_L | KEY_X);
     wait_f(20);
-    tp(128, 68);
+    key(KEY_L | KEY_X);
     wait_f(40);
-    snap("shared");
+    tp(128, 68);
     wait_f(60);
+    snap("shared");
+    wait_f(90);
 }
 
 static void scene_dbg(void)
