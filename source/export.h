@@ -4,7 +4,8 @@
 #include "engine.h"
 #include "mixer.h"
 
-typedef void (*ExportProgress)(int percent, void *user);
+typedef int (*ExportProgress)(int percent, void *user);
+uint32_t export_frames(const Project *p, uint32_t rate, int songMode);
 
 int export_wav(const Project *p, const Mixer *live, const char *path, int songMode, ExportProgress cb, void *user, char *err, int errLen);
 

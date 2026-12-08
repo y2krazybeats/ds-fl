@@ -39,7 +39,7 @@ static void layout(const App *a)
 
 #define C_LED_OFF HEXC(0x7D868C)
 
-enum { D_NONE, D_PAINT, D_VOL, D_SCROLL, D_GRAPH, D_BTN };
+enum { D_NONE, D_PAINT, D_VOL, D_SCROLL, D_GRAPH, D_BTN, D_SWING };
 
 static Pattern *cur_pat(App *a) { return &a->proj.pat[a->proj.curPat]; }
 static int pages(App *a) { return (cur_pat(a)->lenSteps + 15) / 16; }
@@ -168,7 +168,10 @@ void rack_add_pick(App *a, int i)
             app_status(a, "Wave Draw: draw a wave with the stylus");
         }
     } else if (i == nm + 3) {
-        if (act_add_channel(a, CH_SYRUM, 0) >= 0) a->plugOpen = 1;
+        if (act_add_channel(a, CH_SYRUM, 0) >= 0) a->syrReq = 1;
+    } else if (i == nm + 4) {
+        rec_open(a);
+        return;
     } else if (!nb) {
         if (act_add_channel(a, CH_ROMPLER, 0) >= 0) {
             a->plugOpen = 1;
@@ -198,35 +201,41 @@ void rack_draw(App *a, Surf *s)
     Pattern *pt = cur_pat(a);
     char b[24];
     ui_titlebar(s, "", NULL);
-    gfx_round(s, 14, 1, 92, 13, C_BORDER);
-    gfx_grad(s, 15, 2, 90, 11, HEXC(0x56616A), HEXC(0x434C53));
+    gfx_round(s, 14, 1, 82, 13, C_BORDER);
+    gfx_grad(s, 15, 2, 80, 11, HEXC(0x56616A), HEXC(0x434C53));
     gfx_fill(s, 17, 4, 3, 7, PAT_COL(pt->color));
-    gfx_text_fit(s, F_SMALL, 23, 1, 70, pt->name, C_TEXT);
-    gfx_tri(s, 97, 6, 5, 3, 2, C_TEXT_DIM);
+    gfx_text_fit(s, F_SMALL, 23, 1, 60, pt->name, C_TEXT);
+    gfx_tri(s, 87, 6, 5, 3, 2, C_TEXT_DIM);
 
-    ui_button(s, 112, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 115, 8, 6, C_TEXT);
+    ui_button(s, 98, 1, 13, 13, NULL, 0);
+    gfx_hline(s, 101, 8, 6, C_TEXT);
     sprintf(b, "%d steps", pt->lenSteps);
-    gfx_text_c(s, F_SMALL, 124, 40, 2, b, C_TEXT);
-    ui_button(s, 164, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 167, 8, 6, C_TEXT);
-    gfx_vline(s, 170, 5, 6, C_TEXT);
+    gfx_text_c(s, F_SMALL, 111, 36, 2, b, C_TEXT);
+    ui_button(s, 147, 1, 13, 13, NULL, 0);
+    gfx_hline(s, 150, 8, 6, C_TEXT);
+    gfx_vline(s, 153, 5, 6, C_TEXT);
+    {
+        int foc = a->drag == D_SWING;
+        gfx_knob(s, 168, 7, 5, p->swing, 0, DSFL_SWING_MAX, 0, foc);
+        sprintf(b, "%d%%", p->swing);
+        gfx_text(s, F_SMALL, 177, 2, b, p->swing ? C_ACCENT : C_TEXT_DIM);
+    }
     {
         Col lc = a->followLock ? HEXC(0xFFB04A) : C_TEXT_DIM;
-        ui_button(s, 180, 1, 14, 13, NULL, a->followLock);
+        ui_button(s, 196, 1, 14, 13, NULL, a->followLock);
         int sy = a->followLock ? 3 : 2;
-        gfx_hline(s, 185, sy, 4, lc);
-        gfx_vline(s, 184, sy + 1, 7 - sy, lc);
-        gfx_vline(s, 189, sy + 1, a->followLock ? 7 - sy : 2, lc);
-        gfx_fill(s, 183, 7, 8, 5, lc);
+        gfx_hline(s, 201, sy, 4, lc);
+        gfx_vline(s, 200, sy + 1, 7 - sy, lc);
+        gfx_vline(s, 205, sy + 1, a->followLock ? 7 - sy : 2, lc);
+        gfx_fill(s, 199, 7, 8, 5, lc);
     }
     if (pages(a) > 1) {
-        ui_button(s, 196, 1, 13, 13, NULL, 0);
-        gfx_tri(s, 200, 5, 4, 6, 1, C_TEXT);
+        ui_button(s, 212, 1, 12, 13, NULL, 0);
+        gfx_tri(s, 216, 5, 4, 6, 1, C_TEXT);
         sprintf(b, "%d/%d", a->rackPage + 1, pages(a));
-        gfx_text_c(s, F_SMALL, 208, 30, 2, b, C_ACCENT);
-        ui_button(s, 238, 1, 13, 13, NULL, 0);
-        gfx_tri(s, 243, 5, 4, 6, 0, C_TEXT);
+        gfx_text_c(s, F_SMALL, 224, 17, 2, b, C_ACCENT);
+        ui_button(s, 241, 1, 12, 13, NULL, 0);
+        gfx_tri(s, 245, 5, 4, 6, 0, C_TEXT);
     }
 
     int headCol = head_col(a);
@@ -629,15 +638,21 @@ void rack_touch(App *a, Input *in)
         a->fxEdit = 0;
         if (wasFx) ui_mark_all(a);
         if (y < TITLE_H) {
-            if (x >= 12 && x < 108) ui_dd_open(a, DD_PATTERN, 12, TITLE_H - 1, 140);
-            else if (x >= 110 && x < 126) set_len(a, pt->lenSteps - 16);
-            else if (x >= 162 && x < 178) set_len(a, pt->lenSteps + 16);
-            else if (x >= 179 && x < 195) {
+            if (x >= 12 && x < 97) ui_dd_open(a, DD_PATTERN, 12, TITLE_H - 1, 140);
+            else if (x >= 97 && x < 112) set_len(a, pt->lenSteps - 16);
+            else if (x >= 146 && x < 161) set_len(a, pt->lenSteps + 16);
+            else if (x >= 161 && x < 195) {
+                a->drag = D_SWING;
+                a->dragB = p->swing;
+                a->param = P_SWING;
+                app_status(a, "Swing: drag up / down (every 2nd 16th)");
+                ui_mark_all(a);
+            } else if (x >= 195 && x < 211) {
                 a->followLock ^= 1;
                 app_status(a, a->followLock ? "View locked: it stays on this page" : "View follows the playhead");
                 ui_mark_all(a);
-            } else if (pages(a) > 1 && x >= 194) {
-                a->rackPage = (a->rackPage + (x < 222 ? pages(a) - 1 : 1)) % pages(a);
+            } else if (pages(a) > 1 && x >= 211) {
+                a->rackPage = (a->rackPage + (x < 232 ? pages(a) - 1 : 1)) % pages(a);
                 ui_mark_all(a);
             }
             return;
@@ -738,6 +753,19 @@ void rack_touch(App *a, Input *in)
             int rr = a->dragA - a->rackScroll;
             if (rr >= 0 && rr < ROWS) a->rackVols |= (uint8_t)(1u << rr);
         }
+        autorec_value(a, P_CH_VOL);
+        break;
+    }
+    case D_SWING: {
+        int v = a->dragB - dy / 2;
+        v = v < 0 ? 0 : v > DSFL_SWING_MAX ? DSFL_SWING_MAX : v;
+        if (v != p->swing) {
+            param_set(a, P_SWING, v);
+            char m[32];
+            snprintf(m, sizeof(m), "Swing %d%%", v);
+            app_status(a, m);
+            a->dirtyBot = 1;
+        } else autorec_value(a, P_SWING);
         break;
     }
     case D_BTN: {

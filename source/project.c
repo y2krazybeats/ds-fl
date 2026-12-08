@@ -1,9 +1,10 @@
 #include "project.h"
+#include "automation.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define PRJ_VERSION 3
+#define PRJ_VERSION 4
 
 const char *project_error_str(ProjectResult r)
 {
@@ -136,6 +137,21 @@ uint32_t project_serialize(const Project *p, uint8_t *buf, uint32_t cap)
     c = chunk_begin(&w, "SYNC");
     w8(&w, DSFL_CHANNELS);
     for (int i = 0; i < DSFL_CHANNELS; i++) w16(&w, p->ch[i].srcBpm);
+    chunk_end(&w, c);
+
+    c = chunk_begin(&w, "AUTO");
+    w8(&w, DSFL_AUTO_LANES);
+    for (int i = 0; i < DSFL_AUTO_LANES; i++) {
+        const AutoLane *l = &p->lane[i];
+        w8(&w, l->used);
+        w8(&w, l->param);
+        w8(&w, l->idx);
+        w8(&w, l->used ? l->n : 0);
+        for (int k = 0; l->used && k < l->n; k++) {
+            w16(&w, l->pt[k].t);
+            w16(&w, (uint16_t)l->pt[k].v);
+        }
+    }
     chunk_end(&w, c);
 
     c = chunk_begin(&w, "CHAN");
@@ -279,7 +295,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 
 static Project s_tmp;
 
-static ProjectResult load_v3(Project *out, const uint8_t *b, uint32_t n)
+static ProjectResult load_v3(Project *out, const uint8_t *b, uint32_t n, int ver)
 {
     Project *t = &s_tmp;
     engine_default_project(t);
@@ -299,7 +315,7 @@ static ProjectResult load_v3(Project *out, const uint8_t *b, uint32_t n)
 
         if (!memcmp(id, "HEAD", 4)) {
             t->bpm = (uint16_t)engine_clamp_bpm(r16(&c));
-            t->swing = (uint8_t)clampi(r8(&c), 0, 100);
+            t->swing = (uint8_t)clampi(ver < 4 ? (r8(&c) + 1) / 2 : r8(&c), 0, DSFL_SWING_MAX);
             t->clipThresh = (uint8_t)clampi(r8(&c), 5, 100);
             t->clipPost = (uint8_t)clampi(r8(&c), 0, 100);
             t->numChannels = (uint8_t)clampi(r8(&c), 1, DSFL_CHANNELS);
@@ -459,6 +475,31 @@ static ProjectResult load_v3(Project *out, const uint8_t *b, uint32_t n)
                     if (i < DSFL_CHANNELS) t->ch[i].fine = (int8_t)clampi(f, -50, 50);
                 }
             }
+        } else if (!memcmp(id, "AUTO", 4)) {
+            int cnt = r8(&c), at = 0;
+            for (int i = 0; i < cnt && !c.bad; i++) {
+                AutoLane l;
+                memset(&l, 0, sizeof(l));
+                l.used = r8(&c) & 1;
+                l.param = r8(&c);
+                l.idx = r8(&c);
+                int np = r8(&c);
+                for (int k = 0; k < np && !c.bad; k++) {
+                    uint32_t pt = r16(&c);
+                    int v = (int16_t)r16(&c);
+                    if (k < DSFL_AUTO_POINTS && (l.n == 0 || pt > l.pt[l.n - 1].t)) {
+                        l.pt[l.n].t = (uint16_t)pt;
+                        l.pt[l.n].v = (int16_t)v;
+                        l.n++;
+                    }
+                }
+                int lo, hi, kind = auto_per_channel(l.param);
+                if (!l.used || !auto_range(l.param, &lo, &hi) || at >= DSFL_AUTO_LANES) continue;
+                if (kind == 1 ? l.idx >= DSFL_CHANNELS : kind == 2 ? l.idx > DSFL_MIX_INSERTS : 0) continue;
+                if (kind == 0) l.idx = 0;
+                for (int k = 0; k < l.n; k++) l.pt[k].v = (int16_t)clampi(l.pt[k].v, lo, hi);
+                t->lane[at++] = l;
+            }
         } else if (!memcmp(id, "SYRM", 4)) {
             int nb = r16(&c);
             for (int k = 0; k < nb && !c.bad; k++) {
@@ -502,8 +543,8 @@ ProjectResult project_deserialize(Project *p, const uint8_t *b, uint32_t n)
     if (crc != project_crc32(b, n - 4)) return PRJ_ERR_CORRUPT;
     int ver = b[4] | (b[5] << 8);
     if (ver > PRJ_VERSION) return PRJ_ERR_VERSION;
-    if (ver < PRJ_VERSION) return PRJ_ERR_CORRUPT;
-    return load_v3(p, b, n);
+    if (ver < 3) return PRJ_ERR_CORRUPT;
+    return load_v3(p, b, n, ver);
 }
 
 static uint8_t *read_file(const char *path, uint32_t *n)

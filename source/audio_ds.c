@@ -126,6 +126,12 @@ const char *audio_label(int ch) { return (s_slot[ch].data || s_slot[ch].label[0]
 uint32_t audio_frames(int ch) { return s_slot[ch].data ? s_slot[ch].frames : 0; }
 uint32_t audio_slice_frames(int ch) { return s_slot[ch].data ? (s_slot[ch].srcFrames ? s_slot[ch].srcFrames : s_slot[ch].frames) : 0; }
 uint32_t audio_sample_rate(int ch) { return s_slot[ch].rate; }
+const int16_t *audio_mix_data(int ch, uint32_t *frames, uint32_t *rate)
+{
+    *frames = s_mix.slot[ch].frames;
+    *rate = s_mix.slot[ch].rate;
+    return s_mix.slot[ch].data;
+}
 const int8_t *audio_wave(int ch) { return s_slot[ch].hasWave ? s_slot[ch].wave : NULL; }
 const int8_t *audio_preview_wave(void) { return s_prev.hasWave ? s_prev.wave : NULL; }
 uint32_t audio_preview_frames(void) { return s_prev.frames; }
@@ -1012,6 +1018,14 @@ int audio_preview_file(const char *path, char *err, int errLen)
     return 1;
 }
 
+void audio_preview_mem(const int16_t *d, uint32_t frames, uint32_t rate)
+{
+    app_lock();
+    mixer_set_sample(&s_mix, MIX_PREVIEW, d, frames, rate);
+    app_unlock();
+    if (d) mixer_preview(&s_mix, MIX_PREVIEW, 0);
+}
+
 void audio_preview_stop(void)
 {
     app_lock();
@@ -1021,8 +1035,8 @@ void audio_preview_stop(void)
     memset(&s_prev, 0, sizeof(s_prev));
 }
 
-int audio_bounce(int ch, const char *path, const int *pats, int npats, uint32_t *segStart, void (*cb)(int, void *), void *user, char *err,
-        int errLen)
+int audio_bounce(
+        int ch, const char *path, const int *pats, int npats, uint32_t *segStart, int (*cb)(int, void *), void *user, char *err, int errLen)
 {
     int16_t *d = NULL;
     uint32_t n = bounce_render(s_proj, &s_mix, ch, pats, npats, &d, segStart, cb, user, err, errLen);
@@ -1033,7 +1047,7 @@ int audio_bounce(int ch, const char *path, const int *pats, int npats, uint32_t 
     return ok;
 }
 
-int audio_export_proj(const Project *src, int solo, const char *path, void (*cb)(int, void *), void *user, char *err, int errLen)
+int audio_export_proj(const Project *src, int solo, const char *path, int (*cb)(int, void *), void *user, char *err, int errLen)
 {
     Project *p = (Project *)malloc(sizeof(Project));
     if (!p) {
@@ -1051,7 +1065,12 @@ int audio_export_proj(const Project *src, int solo, const char *path, void (*cb)
     return ok;
 }
 
-int audio_export(const char *path, int songMode, void (*cb)(int, void *), void *user, char *err, int errLen)
+int audio_export_with(const Project *p, const char *path, int songMode, int (*cb)(int, void *), void *user, char *err, int errLen)
+{
+    return export_wav(p, &s_mix, path, songMode, cb, user, err, errLen);
+}
+
+int audio_export(const char *path, int songMode, int (*cb)(int, void *), void *user, char *err, int errLen)
 {
     return export_wav(s_proj, &s_mix, path, songMode, cb, user, err, errLen);
 }

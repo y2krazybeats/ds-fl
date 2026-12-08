@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "audio_ds.h"
+#include "automation.h"
 #include "history.h"
 #include "project.h"
 #include "storage.h"
@@ -50,6 +51,7 @@ void history_commit(App *a, int fromKeys)
 {
     if (!s_pendingOk) return;
     s_pendingOk = 0;
+    auto_sync_targets(&s_pending, &a->proj);
     if (!memcmp(&s_pending, &a->proj, sizeof(Project))) return;
     if (fromKeys && a->frameNo - s_lastKeyPush < 45 && s_undoN) {
         s_lastKeyPush = a->frameNo;
@@ -84,6 +86,7 @@ static void restore(App *a, const Project *to)
     if (a->prSel >= a->proj.noteCount) a->prSel = -1;
     pr_clear_marks(a);
     a->plSel = -1;
+    a->plLane = a->plPt = -1;
     ui_mark_all(a);
 }
 
@@ -137,6 +140,7 @@ void history_autosave_tick(App *a, int touching)
     if (!a->setAutosave || !storage_ok() || a->tr.playing || touching) return;
     if (a->frameNo - a->lastAutosave < 60u * 180) return;
     a->lastAutosave = a->frameNo;
+    auto_sync_targets(&s_autoRef, &a->proj);
     if (!memcmp(&s_autoRef, &a->proj, sizeof(Project))) return;
     char path[DSFL_PATH_MAX];
     autosave_path(path, sizeof(path));

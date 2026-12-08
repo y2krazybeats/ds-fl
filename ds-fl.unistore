@@ -1,0 +1,104 @@
+{
+    "storeInfo": {
+        "title": "DS-FL",
+        "author": "y2krazybeats",
+        "description": "DS-FL, a beat maker for DSi and 3DS (in DSi mode)",
+        "url": "https://raw.githubusercontent.com/y2krazybeats/ds-fl/main/ds-fl.unistore",
+        "file": "ds-fl.unistore",
+        "revision": 1,
+        "version": 4
+    },
+    "storeContent": [
+        {
+            "info": {
+                "title": "DS-FL",
+                "author": "y2krazybeats",
+                "description": "Make beats on your 3DS: channel rack, piano roll, playlist, mixer and the Syrum synth. Runs through nds-bootstrap.",
+                "category": ["app"],
+                "console": ["3DS"],
+                "license": "gpl-3.0",
+                "version": "v1.1.0"
+            },
+            "Install everything (first time)": [
+                {
+                    "type": "downloadRelease",
+                    "repo": "YANBForwarder/YANBF",
+                    "file": "bootstrap.cia",
+                    "output": "sdmc:/yanbf-bootstrap.cia"
+                },
+                {
+                    "type": "installCia",
+                    "file": "sdmc:/yanbf-bootstrap.cia"
+                },
+                {
+                    "type": "deleteFile",
+                    "file": "sdmc:/yanbf-bootstrap.cia"
+                },
+                {
+                    "type": "downloadRelease",
+                    "repo": "RocketRobz/NTR_Forwarder",
+                    "file": "DS.Game.Forwarder.pack.nds-bootstrap.7z",
+                    "output": "sdmc:/ds-forwarder-pack.7z"
+                },
+                {
+                    "type": "extractFile",
+                    "file": "sdmc:/ds-forwarder-pack.7z",
+                    "input": "^for SD [Cc]ard root/",
+                    "output": "sdmc:/"
+                },
+                {
+                    "type": "deleteFile",
+                    "file": "sdmc:/ds-forwarder-pack.7z"
+                },
+                {
+                    "type": "downloadRelease",
+                    "repo": "y2krazybeats/ds-fl",
+                    "file": "DS-FL-sd.zip",
+                    "output": "sdmc:/DS-FL-sd.zip"
+                },
+                {
+                    "type": "extractFile",
+                    "file": "sdmc:/DS-FL-sd.zip",
+                    "input": "^dsfl/",
+                    "output": "sdmc:/dsfl/"
+                },
+                {
+                    "type": "deleteFile",
+                    "file": "sdmc:/DS-FL-sd.zip"
+                },
+                {
+                    "type": "downloadRelease",
+                    "repo": "y2krazybeats/ds-fl",
+                    "file": "DS-FL.cia",
+                    "output": "sdmc:/DS-FL.cia"
+                },
+                {
+                    "type": "installCia",
+                    "file": "sdmc:/DS-FL.cia"
+                },
+                {
+                    "type": "deleteFile",
+                    "file": "sdmc:/DS-FL.cia"
+                }
+            ],
+            "Update DS-FL only": [
+                {
+                    "type": "downloadRelease",
+                    "repo": "y2krazybeats/ds-fl",
+                    "file": "DS-FL-sd.zip",
+                    "output": "sdmc:/DS-FL-sd.zip"
+                },
+                {
+                    "type": "extractFile",
+                    "file": "sdmc:/DS-FL-sd.zip",
+                    "input": "^dsfl/",
+                    "output": "sdmc:/dsfl/"
+                },
+                {
+                    "type": "deleteFile",
+                    "file": "sdmc:/DS-FL-sd.zip"
+                }
+            ]
+        }
+    ]
+}

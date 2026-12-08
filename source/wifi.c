@@ -11,7 +11,7 @@
 #include "web.h"
 
 static char s_webWhat[48];
-static void web_progress(int pct, void *u)
+static int web_progress(int pct, void *u)
 {
     (void)u;
     Surf *s = &g_bot;
@@ -21,6 +21,7 @@ static void web_progress(int pct, void *u)
     gfx_fill(s, 38, 98, 180, 8, HEXC(0x161B1D));
     if (pct >= 0) gfx_fill(s, 38, 98, (pct > 100 ? 100 : pct) * 180 / 100, 8, C_ACCENT);
     ui_present(1, 0);
+    return 0;
 }
 static void web_busy(void *u, const char *what, int pct)
 {

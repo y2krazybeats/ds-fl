@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "v[0-9]*"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -28,13 +28,14 @@ jobs:
       - name: Unit tests
         working-directory: tests
         run: |
-          gcc -std=gnu99 -O2 -I../source host_test.c ../source/engine.c ../source/wav.c ../source/synthkit.c ../source/project.c ../source/chop.c -lm -o host_test && ./host_test
-          gcc -std=gnu99 -O2 -I../source mixer_test.c ../source/engine.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c -lm -o mixer_test && ./mixer_test
-          gcc -std=gnu99 -O2 -I../source web_test.c ../source/web.c ../source/midi.c ../source/engine.c ../source/project.c -lm -o web_test && ./web_test
-          gcc -std=gnu99 -O2 -I../source midi_import_test.c ../source/midi_import.c ../source/engine.c ../source/project.c ../source/wav.c -lm -o midi_import_test && ./midi_import_test ../library
-          gcc -std=gnu99 -O2 -I../source bank_check.c ../source/engine.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/wav.c -lm -o bank_check && ./bank_check ../library
+          gcc -std=gnu99 -O2 -I../source host_test.c ../source/engine.c ../source/automation.c ../source/wav.c ../source/synthkit.c ../source/project.c ../source/chop.c -lm -o host_test && ./host_test
+          gcc -std=gnu99 -O2 -I../source mixer_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c -lm -o mixer_test && ./mixer_test
+          gcc -std=gnu99 -O2 -I../source web_test.c ../source/web.c ../source/midi.c ../source/engine.c ../source/automation.c ../source/project.c -lm -o web_test && ./web_test
+          gcc -std=gnu99 -O2 -I../source midi_import_test.c ../source/midi_import.c ../source/engine.c ../source/automation.c ../source/project.c ../source/wav.c -lm -o midi_import_test && ./midi_import_test ../library
+          gcc -std=gnu99 -O2 -I../source bank_check.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/wav.c -lm -o bank_check && ./bank_check ../library
           node sf2_convert_test.js /tmp/sf2bank /usr/share/sounds/sf2/TimGM6mb.sf2 && ./bank_check /tmp/sf2bank
-          gcc -std=gnu99 -O2 -I../source syrum_test.c ../source/engine.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/syrum/synth.c ../source/syrum/presets.c ../source/syrum/params.c -lm -o syrum_test && ./syrum_test
+          gcc -std=gnu99 -O2 -I../source auto_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/instr.c -lm -o auto_test && ./auto_test
+          gcc -std=gnu99 -O2 -I../source syrum_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/syrum/synth.c ../source/syrum/presets.c ../source/syrum/params.c -lm -o syrum_test && ./syrum_test
       - name: Screen tour and UI audit
         run: |
           bash tests/build_sim.sh
@@ -57,9 +58,37 @@ jobs:
           name: DS-FL
           path: DS-FL.nds
 
+  cia:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      YANBF: v1.6.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DS-FL
+          path: out
+      - name: Build the 3DS forwarder CIA
+        run: |
+          pip install -q pillow requests
+          curl -sSfL -o yanbf.zip "https://github.com/YANBForwarder/YANBF/releases/download/${YANBF}/YANBF-Linux.zip"
+          unzip -q yanbf.zip -d yanbf
+          [ -d yanbf/generator ] || (cd yanbf && unzip -q ./*.zip)
+          cd yanbf/generator
+          chmod +x generator makerom bannertool
+          echo 980 > id.txt
+          ./generator "$GITHUB_WORKSPACE/out/DS-FL.nds" -p /dsfl/DS-FL.nds -b "$GITHUB_WORKSPACE/assets/3ds/banner.png" \
+            -s "$GITHUB_WORKSPACE/assets/3ds/banner.wav" --static -o "$GITHUB_WORKSPACE/DS-FL.cia"
+          test -s "$GITHUB_WORKSPACE/DS-FL.cia"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DS-FL-cia
+          path: DS-FL.cia
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
-    needs: [test, build]
+    needs: [test, build, cia]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,14 +115,21 @@ jobs:
         with:
           name: library
           path: library
+      - uses: actions/download-artifact@v4
+        if: steps.ver.outputs.skip != '1'
+        with:
+          name: DS-FL-cia
+          path: out
       - name: Package
         if: steps.ver.outputs.skip != '1'
         env:
           TAG: ${{ steps.ver.outputs.tag }}
         run: |
           cp out/DS-FL.nds DS-FL.nds
+          cp out/DS-FL.cia DS-FL.cia
           bash tools/package.sh "$TAG" library dist
           cp DS-FL.nds "dist/DS-FL-${TAG}.nds"
+          cp DS-FL.cia dist/DS-FL.cia
       - name: Release
         if: steps.ver.outputs.skip != '1'
         env:

@@ -5,6 +5,7 @@
 
 #include "views.h"
 #include "audio_ds.h"
+#include "syrum_host.h"
 #include "instr.h"
 #include "ui.h"
 
@@ -45,6 +46,10 @@ int plugin_ctls(App *a, Ctl *o)
             P_CH_PAN, P_CH_PITCH, P_CH_FINE, P_CH_VOL };
         static const char *lb[10] = { "TONE", "ATK", "DEC", "SUS", "REL", "DRIVE", "PAN", "PITCH", "FINE", "VOL" };
         for (int i = 0; i < 10; i++) o[n++] = (Ctl){ r[i], CELL_X0 + (i % 5) * CELL_DX, KROW_Y + 11 + (i / 5) * 24, 8, lb[i], 1 };
+    } else if (c->type == CH_SYRUM) {
+        static const int r[6] = { P_SYR_CUT, P_SYR_RES, P_SYR_WT, P_SYR_VERB, P_CH_PAN, P_CH_VOL };
+        static const char *lb[6] = { "CUT", "RES", "WT", "VERB", "PAN", "VOL" };
+        for (int i = 0; i < 6; i++) o[n++] = (Ctl){ r[i], ui_col_cx(6, i), SYN_KY2, KC_R, lb[i], 2 };
     } else if (c->type == CH_SLICER) {
         o[n++] = (Ctl){ P_CH_VOL, 26, 140, 10, "VOL", 0 };
         o[n++] = (Ctl){ P_CH_PAN, 64, 140, 10, NULL, 0 };
@@ -128,7 +133,8 @@ static void header(App *a, Surf *s)
     gfx_hline(s, 0, PY0 + HDR_H - 1, GW, C_BORDER);
     ui_fruit(s, 1, PY0 + 1);
     snprintf(t, sizeof(t), "%s - %s", c->name, chan_type_name(c));
-    gfx_text_fit(s, F_BODY, 16, PY0 + 1, 200, t, C_TEXT);
+    gfx_text_fit(s, F_BODY, 16, PY0 + 1, 182, t, C_TEXT);
+    ui_rec_button(a, s, 202, PY0 + 1);
     ui_close(s, GW - 7, PY0 + 7);
 }
 
@@ -234,6 +240,25 @@ void plugin_draw(App *a, Surf *s)
         int ex = COL_X + 2 * (SYN_BW + 3), ew = COL_X + COL_W - ex;
         ui_panel(s, ex, SYN_OY, ew, SYN_OH);
         env_shape(s, ex + 3, SYN_OY + 3, ew - 6, SYN_OH - 6, c->prm, HEXC(0x9CC7DA));
+    } else if (c->type == CH_SYRUM) {
+        const char *pn = a->proj.syrum[0] ? (const char *)a->proj.syrum : "Syrum";
+        gfx_round(s, COL_X, BAR_Y, 150, BAR_H, C_BORDER);
+        gfx_grad(s, COL_X + 1, BAR_Y + 1, 148, BAR_H - 2, HEXC(0x2B3236), HEXC(0x1E2427));
+        gfx_text_fit(s, F_SMALL, COL_X + 5, BAR_Y + 1, 140, pn, C_ACCENT);
+        ui_button(s, COL_X + 154, BAR_Y, COL_W - 154, BAR_H, "Open Syrum", 1);
+        int py = BAR_Y + BAR_H + GAP, ph = SYN_KY2 - KC_UP - 16 - py;
+        ui_panel(s, COL_X, py, COL_W, ph);
+        static int16_t wv[COL_W];
+        if (syrum_host_wave(wv, COL_W - 4)) {
+            int mid = py + ph / 2, prev = mid;
+            for (int x = 0; x < COL_W - 4; x++) {
+                int y = mid - wv[x] * (ph / 2 - 3) / 32768;
+                gfx_vline(s, COL_X + 2 + x, prev < y ? prev : y, (prev < y ? y - prev : prev - y) + 1, HEXC(0x6FB7F0));
+                prev = y;
+            }
+        } else gfx_text_c(s, F_SMALL, COL_X, COL_W, py + ph / 2 - 5, "Open Syrum to shape the sound", C_TEXT_DIM);
+        gfx_text(s, F_SMALL, COL_X, py + ph, "MACROS: REC + move a knob = automation", C_TEXT_DIM);
+        ui_deck(s, SYN_KY2);
     } else if (c->type == CH_DRAW) {
         for (int i = 0; i < 6; i++) ui_button(s, 4 + i * 41, BAR_Y, 40, 16, k_shape[i], 0);
         draw_canvas(a, s);
@@ -265,7 +290,7 @@ void plugin_draw(App *a, Surf *s)
         uint32_t fr = audio_frames(a->sel), rate = audio_sample_rate(a->sel);
         static const char *k_chop[5] = { "Auto", "4", "8", "16", "Off" };
         static const int k_cx[6] = { 30, 62, 86, 110, 136, 166 };
-        gfx_text(s, F_SMALL, 4, CHOP_Y + 1, "CHOP", C_TEXT_DIM);
+        ui_button(s, 3, CHOP_Y, 26, 13, "Chop", 0);
         for (int i = 0; i < 5; i++) ui_button(s, k_cx[i], CHOP_Y, k_cx[i + 1] - k_cx[i] - 2, 13, k_chop[i], 0);
         if (!slicer) gfx_blend(s, k_cx[4], CHOP_Y, 28, 13, C_WIN, 9);
         if (slicer) {
@@ -299,6 +324,10 @@ int plugin_touch(App *a, Input *in)
 {
     Channel *c = cur(a);
     int x = in->tx, y = in->ty;
+    if (c->type == CH_SYRUM && in->tdown && y >= BAR_Y && y < BAR_Y + BAR_H && x >= COL_X + 154) {
+        a->syrReq = 1;
+        return 1;
+    }
     if (c->type == CH_SLICER && a->chopSel > 0 && a->chopSel < c->nSlices) {
         uint32_t fr = audio_slice_frames(a->sel);
         if (in->touching && fr) {
@@ -429,6 +458,10 @@ int plugin_touch(App *a, Input *in)
         return 0;
     }
     if (c->type == CH_SAMPLER || c->type == CH_SLICER) {
+        if (y >= CHOP_Y && y < CHOP_Y + 13 && x < 30) {
+            chop_open(a);
+            return 1;
+        }
         if (y >= CHOP_Y && y < CHOP_Y + 13 && x >= 30 && x < 166) {
             static const int k_cx[6] = { 30, 62, 86, 110, 136, 166 }, mode[5] = { 0, 4, 8, 16, -1 };
             int i = 0;

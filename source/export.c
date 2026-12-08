@@ -82,7 +82,7 @@ int export_wav(const Project *p, const Mixer *live, const char *path, int songMo
     enum { BLK = 2048 };
     static int16_t buf[BLK * 2];
     uint32_t done = 0, all = skip + total;
-    int lastPct = -1;
+    int lastPct = -1, cancelled = 0;
     while (ok && done < all) {
         uint32_t n = all - done < BLK ? all - done : BLK;
         mixer_render(&s_em, &s_ep, &t, buf, n);
@@ -93,16 +93,17 @@ int export_wav(const Project *p, const Mixer *live, const char *path, int songMo
         done += n;
         int pct = (int)((uint64_t)done * 100 / all);
         if (cb && pct != lastPct) {
-            cb(pct, user);
+            if (cb(pct, user)) cancelled = 1;
             lastPct = pct;
         }
+        if (cancelled) ok = 0;
     }
     mixer_ext_return(owner);
     if (fclose(f) != 0) ok = 0;
     mixer_free(&s_em);
     if (!ok) {
         remove(tmp);
-        snprintf(err, errLen, "Write failed (SD full?)");
+        snprintf(err, errLen, "%s", cancelled ? "Cancelled" : "Write failed (SD full?)");
         return 0;
     }
     remove(path);
@@ -112,6 +113,14 @@ int export_wav(const Project *p, const Mixer *live, const char *path, int songMo
         return 0;
     }
     return 1;
+}
+
+uint32_t export_frames(const Project *p, uint32_t rate, int songMode)
+{
+    int bars = songMode ? engine_song_bars(p) : 0;
+    uint64_t tickQ16 = ((uint64_t)rate * 60u << 16) / ((uint64_t)engine_clamp_bpm(p->bpm) * 96u);
+    uint32_t ticks = songMode ? (uint32_t)(bars + 2) * DSFL_TICKS_PER_BAR : (uint32_t)p->pat[p->curPat].lenSteps * DSFL_TICKS_PER_STEP;
+    return (uint32_t)((ticks * tickQ16) >> 16);
 }
 
 int bounce_has_part(const Project *p, int ch, int pat)

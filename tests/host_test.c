@@ -578,7 +578,7 @@ static void test_old_songs(void)
         printf("old song %s: %s\n", files[f], r == PRJ_OK ? "opens" : project_error_str(r));
         CHECK(r == PRJ_OK);
         if (r != PRJ_OK) continue;
-        CHECK(!strcmp(p.name, "Fixture") && p.bpm == 143 && p.swing == 21 && p.numChannels == 4);
+        CHECK(!strcmp(p.name, "Fixture") && p.bpm == 143 && p.swing == 11 && p.numChannels == 4);
         CHECK(!strcmp(p.ch[0].name, "Kick") && !strcmp(p.ch[0].samplePath, "kits/03 Trap/01 Kick - Phantom Truck Kick.wav"));
         CHECK(!strcmp(p.ch[1].name, "808") && p.ch[1].pitch == -5 && p.ch[1].vol == 111 && p.ch[1].pan == -20);
         CHECK(p.ch[2].type == CH_ROMPLER && !strcmp(p.ch[2].samplePath, "General MIDI/005 Electric Piano 1"));

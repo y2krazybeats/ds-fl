@@ -4,6 +4,7 @@
 
 #include "views.h"
 #include "audio_ds.h"
+#include "automation.h"
 
 #define RULER_Y TITLE_H
 #define RULER_H 11
@@ -13,7 +14,11 @@
 #define BAR_W 19
 #define VIS_BARS 11
 
-enum { D_NONE, D_SCROLL, D_CLIP, D_ERASE, D_RESIZE, D_RULER, D_LOOP };
+enum { D_NONE, D_SCROLL, D_CLIP, D_ERASE, D_RESIZE, D_RULER, D_LOOP, D_HDR, D_APT, D_ADRAW };
+#define VIS_ROWS 8
+#define LANE_U 2
+#define LANE_H (LANE_U * TRK_H)
+#define C_LANE HEXC(0xF2A65A)
 #define C_AUDIO HEXC(0x4FA7B8)
 
 static const char *track_name(App *a, int t, char *out, int len)
@@ -92,6 +97,106 @@ static void pl_drop_target(App *a, int *nb, int *nt)
 }
 
 static int bar_x(App *a, int bar) { return HDR_W + (bar - a->plScroll) * BAR_W; }
+
+static int lane_n(const App *a) { return auto_count(&a->proj); }
+static int max_rows(const App *a)
+{
+    int m = DSFL_PL_TRACKS + lane_n(a) * LANE_U - VIS_ROWS;
+    return m < 0 ? 0 : m;
+}
+static void clamp_rows(App *a)
+{
+    int m = max_rows(a);
+    if (a->plRows > m) a->plRows = m;
+    if (a->plRows < 0) a->plRows = 0;
+}
+static int trk_y(const App *a, int t) { return TRK_Y + (t - a->plRows) * TRK_H; }
+static int trk_vis(const App *a, int t) { return t >= a->plRows && t < a->plRows + VIS_ROWS; }
+static int lane_y(const App *a, int l) { return TRK_Y + (DSFL_PL_TRACKS + l * LANE_U - a->plRows) * TRK_H; }
+static int row_at(const App *a, int y) { return (y - TRK_Y) / TRK_H + a->plRows; }
+#define ROWS_Y1 (TRK_Y + VIS_ROWS * TRK_H)
+
+static uint32_t x_tick(App *a, int x)
+{
+    int px = x - HDR_W;
+    if (px < 0) px = 0;
+    int32_t t = a->plScroll * DSFL_TICKS_PER_BAR + px * DSFL_TICKS_PER_BAR / BAR_W;
+    t = (t + 3) / 6 * 6;
+    return t < 0 ? 0 : t > 0xFFFF ? 0xFFFF : (uint32_t)t;
+}
+static int tick_x(App *a, uint32_t t)
+{
+    return HDR_W + (int)(((int32_t)t - a->plScroll * DSFL_TICKS_PER_BAR) * BAR_W / DSFL_TICKS_PER_BAR);
+}
+static int val_y(const AutoLane *l, int y0, int v)
+{
+    int lo = 0, hi = 127;
+    auto_range(l->param, &lo, &hi);
+    return y0 + LANE_H - 4 - (v - lo) * (LANE_H - 7) / (hi > lo ? hi - lo : 1);
+}
+static int y_val(const AutoLane *l, int y0, int y)
+{
+    int lo = 0, hi = 127;
+    auto_range(l->param, &lo, &hi);
+    int span = LANE_H - 7, py = y0 + LANE_H - 4 - y;
+    int v = lo + (py * (hi - lo) + span / 2) / span;
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+static void lane_status(App *a, int lane, int v)
+{
+    char t[16], b[12], val[16], m[48];
+    autorec_lane_label(&a->proj, lane, t, sizeof(t), b, sizeof(b));
+    autorec_format(a->proj.lane[lane].param, v, val, sizeof(val));
+    snprintf(m, sizeof(m), "%s %s  %s", t, b, val);
+    app_status(a, m);
+}
+
+static void draw_lane(App *a, Surf *s, int li)
+{
+    Project *p = &a->proj;
+    const AutoLane *l = &p->lane[li];
+    int y0 = lane_y(a, li), sel = li == a->plLane;
+    if (y0 + LANE_H <= TRK_Y || y0 >= ROWS_Y1) return;
+    gfx_fill(s, HDR_W, y0, GW - HDR_W, LANE_H, HEXC(0x2B3338));
+    for (int i = 0; i <= VIS_BARS; i++) {
+        int bar = a->plScroll + i, x = bar_x(a, bar);
+        if (x < GW) gfx_vline(s, x, y0, LANE_H, bar % 4 == 0 ? HEXC(0x4A565E) : HEXC(0x38434A));
+    }
+    gfx_hline(s, HDR_W, y0 + LANE_H - 1, GW - HDR_W, C_BORDER);
+    gfx_grad(s, 0, y0, HDR_W, LANE_H, sel ? HEXC(0x5A4A36) : HEXC(0x434C53), sel ? HEXC(0x47392A) : HEXC(0x384047));
+    gfx_hline(s, 0, y0 + LANE_H - 1, HDR_W, C_BORDER);
+    gfx_vline(s, HDR_W - 1, y0, LANE_H, C_BORDER);
+    char top[16], bot[12], fit[16];
+    autorec_lane_label(p, li, top, sizeof(top), bot, sizeof(bot));
+    gfx_text(s, F_SMALL, 4, y0 + 4, ui_fit_name(top, HDR_W - 6, fit, sizeof(fit)), C_TEXT);
+    gfx_text(s, F_SMALL, 4, y0 + 17, bot, C_LANE);
+    if (!l->n) {
+        gfx_text(s, F_SMALL, HDR_W + 6, y0 + 12, "Draw here, or record with REC", C_TEXT_DIM);
+        return;
+    }
+    int prevY = -1;
+    for (int x = HDR_W; x < GW; x++) {
+        int v;
+        uint32_t t = (uint32_t)(a->plScroll * DSFL_TICKS_PER_BAR) + (uint32_t)((x - HDR_W) * DSFL_TICKS_PER_BAR / BAR_W);
+        auto_value_at(l, t, &v);
+        int y = val_y(l, y0, v);
+        gfx_vline(s, x, y + 1, y0 + LANE_H - 3 - y, gfx_mix(C_LANE, HEXC(0x2B3338), 12));
+        if (prevY >= 0) {
+            int a0 = prevY < y ? prevY : y, a1 = prevY < y ? y : prevY;
+            gfx_vline(s, x, a0, a1 - a0 + 1, C_LANE);
+        } else gfx_pixel_blend(s, x, y, C_LANE, 16);
+        prevY = y;
+    }
+    for (int i = 0; i < l->n; i++) {
+        int x = tick_x(a, l->pt[i].t), y = val_y(l, y0, l->pt[i].v);
+        if (x < HDR_W - 2 || x > GW + 2) continue;
+        int big = sel && i == a->plPt;
+        int r = big ? 2 : 1;
+        int x0 = x - r < HDR_W ? HDR_W : x - r, x1 = x + r >= GW ? GW - 1 : x + r;
+        gfx_fill(s, x0, y - r, x1 - x0 + 1, 2 * r + 1, big ? HEXC(0xFFFFFF) : HEXC(0xFFE0B8));
+    }
+}
 
 static void clip_preview(App *a, Surf *s, int pat, int x, int y, int w, int h, int barOff, int bars, Col c)
 {
@@ -177,8 +282,10 @@ void pl_draw(App *a, Surf *s)
         gfx_tri(s, x + 2, RULER_Y + 1, 4, 5, 0, C_ACCENT);
     }
 
+    clamp_rows(a);
     for (int t = 0; t < DSFL_PL_TRACKS; t++) {
-        int y = TRK_Y + t * TRK_H;
+        if (!trk_vis(a, t)) continue;
+        int y = trk_y(a, t);
         gfx_fill(s, HDR_W, y, GW - HDR_W, TRK_H, (t & 1) ? C_PL_BG2 : C_PL_BG);
         for (int i = 0; i <= VIS_BARS; i++) {
             int bar = a->plScroll + i, x = bar_x(a, bar);
@@ -197,7 +304,8 @@ void pl_draw(App *a, Surf *s)
     if (loop) {
         for (int k = 0; k < 2; k++) {
             int x = bar_x(a, k ? p->loopEnd : p->loopStart);
-            if (x >= HDR_W && x < GW) gfx_vline(s, x, TRK_Y, DSFL_PL_TRACKS * TRK_H, HEXC(0x7DD34F));
+            int rows = DSFL_PL_TRACKS - a->plRows;
+            if (x >= HDR_W && x < GW && rows > 0) gfx_vline(s, x, TRK_Y, rows * TRK_H, HEXC(0x7DD34F));
         }
     }
 
@@ -205,8 +313,8 @@ void pl_draw(App *a, Surf *s)
         const Clip *c = &p->clips[i];
         if (!c->used) continue;
         int bars = engine_clip_bars(p, c);
-        if (c->bar + bars <= a->plScroll || c->bar >= a->plScroll + VIS_BARS) continue;
-        int x = bar_x(a, c->bar), w = bars * BAR_W - 1, y = TRK_Y + c->track * TRK_H + 1;
+        if (c->bar + bars <= a->plScroll || c->bar >= a->plScroll + VIS_BARS || !trk_vis(a, c->track)) continue;
+        int x = bar_x(a, c->bar), w = bars * BAR_W - 1, y = trk_y(a, c->track) + 1;
         int barOff = 0;
         if (x < HDR_W) {
             barOff = (HDR_W - x) / BAR_W;
@@ -246,8 +354,8 @@ void pl_draw(App *a, Surf *s)
         if (a->drag == D_CLIP && a->plMoved && i == a->dragA) gfx_blend(s, x, y, w, TRK_H - 2, C_PL_BG, 10);
     }
 
-    if (a->plCurBar >= a->plScroll && a->plCurBar < a->plScroll + VIS_BARS) {
-        int x = bar_x(a, a->plCurBar), y = TRK_Y + a->plCurT * TRK_H;
+    if (a->plCurBar >= a->plScroll && a->plCurBar < a->plScroll + VIS_BARS && trk_vis(a, a->plCurT)) {
+        int x = bar_x(a, a->plCurBar), y = trk_y(a, a->plCurT);
         Col cc = a->plFocus == 0 ? (a->plTool ? HEXC(0xE0605A) : HEXC(0xFFFFFF)) : HEXC(0x7D868C);
         gfx_rect(s, x, y, BAR_W + 1, TRK_H, cc);
         gfx_fill(s, x, y, 3, 3, cc);
@@ -258,11 +366,11 @@ void pl_draw(App *a, Surf *s)
         int bars = engine_clip_bars(p, c), w = bars * BAR_W - 1;
         int nb, nt;
         pl_drop_target(a, &nb, &nt);
-        int tx = bar_x(a, nb), ty = TRK_Y + nt * TRK_H + 1;
-        gfx_round_rect(s, tx, ty, w, TRK_H - 2, HEXC(0xFFFFFF));
-        int gx = bar_x(a, a->dragB) + a->plGhostDX, gy = TRK_Y + a->dragC * TRK_H + 1 + a->plGhostDY;
+        int tx = bar_x(a, nb), ty = trk_y(a, nt) + 1;
+        if (trk_vis(a, nt)) gfx_round_rect(s, tx, ty, w, TRK_H - 2, HEXC(0xFFFFFF));
+        int gx = bar_x(a, a->dragB) + a->plGhostDX, gy = trk_y(a, a->dragC) + 1 + a->plGhostDY;
         if (gy < TRK_Y) gy = TRK_Y;
-        if (gy > TRK_Y + (DSFL_PL_TRACKS - 1) * TRK_H + 1) gy = TRK_Y + (DSFL_PL_TRACKS - 1) * TRK_H + 1;
+        if (gy > trk_y(a, DSFL_PL_TRACKS - 1) + 1) gy = trk_y(a, DSFL_PL_TRACKS - 1) + 1;
         int cx0 = gx < HDR_W ? HDR_W : gx, cx1 = gx + w > GW ? GW : gx + w;
         if (cx1 > cx0) {
             Col pc = (c->flags & CLIP_AUDIO) ? C_AUDIO : PAT_COL(p->pat[c->pat].color);
@@ -276,7 +384,10 @@ void pl_draw(App *a, Surf *s)
         }
     }
 
-    gfx_fill(s, 0, TRK_Y + DSFL_PL_TRACKS * TRK_H, GW, DOCK_Y - (TRK_Y + DSFL_PL_TRACKS * TRK_H), C_WIN_DARK);
+    for (int i = 0; i < DSFL_AUTO_LANES; i++)
+        if (p->lane[i].used) draw_lane(a, s, i);
+    gfx_fill(s, 0, ROWS_Y1, GW, DOCK_Y - ROWS_Y1, C_WIN_DARK);
+    if (max_rows(a)) ui_scrollbar(s, GW - 3, TRK_Y, 3, VIS_ROWS * TRK_H, a->plRows, VIS_ROWS, DSFL_PL_TRACKS + lane_n(a) * LANE_U);
 }
 
 void pl_head(App *a, Surf *s)
@@ -284,9 +395,9 @@ void pl_head(App *a, Surf *s)
     if (!a->tr.playing || !a->proj.songMode) return;
     int x = bar_x(a, a->tr.bar) + (a->tr.step % 16) * BAR_W / 16;
     if (x < HDR_W || x >= GW) return;
-    gfx_vline(s, x, TRK_Y, DSFL_PL_TRACKS * TRK_H, C_ACCENT);
+    gfx_vline(s, x, TRK_Y, VIS_ROWS * TRK_H, C_ACCENT);
     gfx_tri(s, x - 3, RULER_Y + 1, 7, 5, 2, C_ACCENT);
-    ui_ov_rect(x - 3, RULER_Y + 1, 7, TRK_Y + DSFL_PL_TRACKS * TRK_H - RULER_Y - 1);
+    ui_ov_rect(x - 3, RULER_Y + 1, 7, ROWS_Y1 - RULER_Y - 1);
 }
 
 #define OV_X 9
@@ -367,8 +478,8 @@ void pl_top(App *a, Surf *s)
 static void erase_at(App *a, int x, int y)
 {
     Project *p = &a->proj;
-    if (x < HDR_W || y < TRK_Y) return;
-    int t = (y - TRK_Y) / TRK_H;
+    if (x < HDR_W || y < TRK_Y || y >= ROWS_Y1) return;
+    int t = row_at(a, y);
     if (t >= DSFL_PL_TRACKS) return;
     int ci = engine_clip_at(p, t, a->plScroll + (x - HDR_W) / BAR_W);
     if (ci < 0) return;
@@ -383,6 +494,34 @@ void pl_touch(App *a, Input *in)
 {
     Project *p = &a->proj;
     if (in->tup) {
+        if (a->drag == D_HDR && !a->plMoved) {
+            int r = a->dragC;
+            if (r < DSFL_PL_TRACKS) {
+                if (in->held & KEY_L) p->plMute = (uint8_t)(p->plMute == (uint8_t)(0xFFu ^ (1u << r)) ? 0 : (0xFFu ^ (1u << r)));
+                else p->plMute ^= (uint8_t)(1u << r);
+            } else {
+                int li = (r - DSFL_PL_TRACKS) / LANE_U;
+                if (li < lane_n(a)) {
+                    if (a->plTool == 1) {
+                        app_lock();
+                        auto_remove(p, li);
+                        app_unlock();
+                        a->plLane = -1;
+                        a->plPt = -1;
+                        clamp_rows(a);
+                        app_status(a, "Lane deleted  (L+B = undo)");
+                    } else {
+                        a->plLane = li;
+                        a->plPt = -1;
+                        char t[16], b[12], m[72];
+                        autorec_lane_label(p, li, t, sizeof(t), b, sizeof(b));
+                        snprintf(m, sizeof(m), "%s %s: draw, drag points, Y = delete", t, b);
+                        app_status(a, m);
+                    }
+                }
+            }
+        }
+        if (a->drag == D_APT || a->drag == D_ADRAW) g_autoHold = 0;
         if (a->drag == D_CLIP && a->dragA >= 0 && a->plMoved) {
             Clip *c = &p->clips[a->dragA];
             int nb, nt;
@@ -474,11 +613,53 @@ void pl_touch(App *a, Input *in)
             a->dragC = bar < DSFL_PL_BARS ? bar : DSFL_PL_BARS - 1;
             return;
         }
-        int t = (y - TRK_Y) / TRK_H;
-        if (t >= DSFL_PL_TRACKS) return;
+        if (y >= ROWS_Y1) return;
+        int t = row_at(a, y);
         if (x < HDR_W) {
-            if (in->held & KEY_L) p->plMute = (uint8_t)(p->plMute == (uint8_t)(0xFFu ^ (1u << t)) ? 0 : (0xFFu ^ (1u << t)));
-            else p->plMute ^= (uint8_t)(1u << t);
+            a->drag = D_HDR;
+            a->dragB = a->plRows;
+            a->dragC = t;
+            return;
+        }
+        if (t >= DSFL_PL_TRACKS) {
+            int li = (t - DSFL_PL_TRACKS) / LANE_U;
+            if (li >= lane_n(a)) return;
+            AutoLane *l = &p->lane[li];
+            int y0 = lane_y(a, li), hit = -1, bd = 99;
+            for (int i = 0; i < l->n; i++) {
+                int dx = tick_x(a, l->pt[i].t) - x, dy = val_y(l, y0, l->pt[i].v) - y;
+                int d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+                if ((dx < 0 ? -dx : dx) <= 5 && (dy < 0 ? -dy : dy) <= 8 && d < bd) {
+                    bd = d;
+                    hit = i;
+                }
+            }
+            a->plLane = li;
+            a->plPt = hit;
+            g_autoHold = (uint8_t)(1u << li);
+            if (a->plTool == 1) {
+                if (hit >= 0) {
+                    app_lock();
+                    auto_point_del(l, hit);
+                    app_unlock();
+                    a->plPt = -1;
+                }
+                ui_mark_all(a);
+                return;
+            }
+            if (hit >= 0) {
+                a->drag = D_APT;
+                lane_status(a, li, l->pt[hit].v);
+            } else {
+                uint32_t tk = x_tick(a, x);
+                int v = y_val(l, y0, y);
+                app_lock();
+                a->plPt = auto_point_put(l, tk, v);
+                app_unlock();
+                a->drag = D_ADRAW;
+                a->dragA = (int)tk;
+                lane_status(a, li, v);
+            }
             ui_mark_all(a);
             return;
         }
@@ -551,6 +732,38 @@ void pl_touch(App *a, Input *in)
         return;
     }
     switch (a->drag) {
+    case D_HDR: {
+        int dy = y - in->startY;
+        if (!a->plMoved && dy > -8 && dy < 8) break;
+        a->plMoved = 1;
+        int r = a->dragB - dy / TRK_H;
+        int m = max_rows(a);
+        r = r < 0 ? 0 : r > m ? m : r;
+        if (r != a->plRows) {
+            a->plRows = r;
+            ui_mark_all(a);
+        }
+        break;
+    }
+    case D_APT:
+    case D_ADRAW: {
+        if (a->plLane < 0 || a->plLane >= lane_n(a)) break;
+        AutoLane *l = &p->lane[a->plLane];
+        int y0 = lane_y(a, a->plLane), v = y_val(l, y0, y < y0 ? y0 : y > y0 + LANE_H ? y0 + LANE_H : y);
+        uint32_t tk = x_tick(a, x < HDR_W ? HDR_W : x);
+        g_autoHold = (uint8_t)(1u << a->plLane);
+        app_lock();
+        if (a->drag == D_APT) a->plPt = auto_point_move(l, a->plPt, tk, v);
+        else if (tk != (uint32_t)a->dragA) {
+            auto_clear_between(l, (uint32_t)a->dragA, tk);
+            a->plPt = auto_point_put(l, tk, v);
+            a->dragA = (int)tk;
+        } else if (a->plPt >= 0 && a->plPt < l->n) l->pt[a->plPt].v = (int16_t)v;
+        app_unlock();
+        lane_status(a, a->plLane, v);
+        a->dirtyBot = 1;
+        break;
+    }
     case D_SCROLL: {
         int sc = a->dragB - (x - in->startX) / BAR_W;
         sc = sc < 0 ? 0 : sc > DSFL_PL_BARS - VIS_BARS ? DSFL_PL_BARS - VIS_BARS : sc;
@@ -616,6 +829,18 @@ void pl_touch(App *a, Input *in)
 void pl_keys(App *a, Input *in)
 {
     Project *p = &a->proj;
+    if ((in->down & KEY_Y) && !(in->held & (KEY_L | KEY_R)) && a->plLane >= 0 && a->plLane < lane_n(a) && a->plPt >= 0) {
+        AutoLane *l = &p->lane[a->plLane];
+        if (a->plPt < l->n) {
+            app_lock();
+            auto_point_del(l, a->plPt);
+            app_unlock();
+            a->plPt = l->n ? (a->plPt > 0 ? a->plPt - 1 : 0) : -1;
+            app_status(a, "Point deleted");
+            ui_mark_all(a);
+        }
+        in->down &= ~KEY_Y;
+    }
     if (in->down & KEY_X) {
         a->plFocus = (a->plFocus + 1) % 3;
         ui_mark_all(a);
@@ -627,10 +852,7 @@ void pl_keys(App *a, Input *in)
         if (in->rep & KEY_LEFT) d -= 10;
         if (d) {
             if (a->plFocus == 1) p->bpm = (uint16_t)engine_clamp_bpm(p->bpm + d * (big ? 10 : 1));
-            else {
-                int sw = p->swing + d * (big ? 10 : 1);
-                p->swing = (uint8_t)(sw < 0 ? 0 : sw > 100 ? 100 : sw);
-            }
+            else param_set(a, P_SWING, p->swing + d * (big ? 10 : 1));
             ui_mark_all(a);
         }
         if (in->down & KEY_B) {
@@ -658,6 +880,8 @@ void pl_keys(App *a, Input *in)
         if (in->rep & KEY_RIGHT) a->plCurBar = a->plCurBar + step >= DSFL_PL_BARS ? DSFL_PL_BARS - 1 : a->plCurBar + step;
         if (a->plCurBar < a->plScroll) a->plScroll = a->plCurBar;
         if (a->plCurBar >= a->plScroll + VIS_BARS) a->plScroll = a->plCurBar - VIS_BARS + 1;
+        if (a->plCurT < a->plRows) a->plRows = a->plCurT;
+        if (a->plCurT >= a->plRows + VIS_ROWS) a->plRows = a->plCurT - VIS_ROWS + 1;
         int ci = engine_clip_at(p, a->plCurT, a->plCurBar);
         a->plSel = ci;
         ui_mark_all(a);

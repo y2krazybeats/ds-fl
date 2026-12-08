@@ -1,4 +1,5 @@
 #include "mixer.h"
+#include "automation.h"
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -1206,6 +1207,17 @@ HOT static void insert_out(
     else insert_body(m, S, k, l, r, gl, gr, sg, rg, n, 1, 1, mt);
 }
 
+static void regain(Mixer *m, const Project *p)
+{
+    for (int i = 0; i < MIX_VOICES; i++) {
+        Voice *v = &m->v[i];
+        if (!v->active || v->ch >= DSFL_CHANNELS) continue;
+        const Channel *c = &p->ch[v->ch];
+        int vol = (c->vol > 127 ? 127 : c->vol) * v->vel / 127;
+        pan_gains(vol, c->pan, &v->gainL, &v->gainR);
+    }
+}
+
 HOT void mixer_render(Mixer *m, const Project *p, Transport *t, int16_t *out, uint32_t frames)
 {
     SeqOut so = { ev_hit, ev_note, ev_slide, m, ev_audio, ev_beat };
@@ -1261,7 +1273,9 @@ HOT void mixer_render(Mixer *m, const Project *p, Transport *t, int16_t *out, ui
     while (frames > 0) {
         while (m->tickAccQ16 < 0x10000) {
             m->absNow = t->abs;
+            uint32_t abs0 = t->abs;
             transport_tick(t, p, &so);
+            if (t->abs != abs0 && (auto_apply((Project *)p, t->pos) & AUTO_CH_GAIN)) regain(m, p);
             m->freeTick++;
             arp_tick(m, p, t->playing, t->abs - 1);
             if (m->repeatCh >= 0 && m->repeatTicks) {

@@ -194,6 +194,63 @@ int soundPlaySample(const void *d, SoundFormat f, u32 s, u16 fr, u8 v, u8 p, boo
     return -1;
 }
 bool isDSiMode(void) { return true; }
+void DC_InvalidateRange(const void *b, u32 s)
+{
+    (void)b;
+    (void)s;
+}
+static MicCallback s_micCb;
+static int16_t *s_micBuf, *s_micWav;
+static u32 s_micHalf, s_micFill, s_micWavN, s_micWavPos;
+static int s_micFlip;
+int soundMicRecord(void *buffer, u32 bufferLength, MicFormat format, int freq, MicCallback callback)
+{
+    (void)format;
+    (void)freq;
+    s_micBuf = (int16_t *)buffer;
+    s_micHalf = bufferLength / 4;
+    s_micFill = 0;
+    s_micFlip = 0;
+    s_micCb = callback;
+    if (!s_micWav) {
+        const char *path = getenv("MIC_WAV");
+        FILE *f = path ? fopen(path, "rb") : NULL;
+        if (f) {
+            fseek(f, 0, SEEK_END);
+            long n = ftell(f) - 44;
+            s_micWav = malloc((size_t)n);
+            fseek(f, 44, SEEK_SET);
+            s_micWavN = (u32)(fread(s_micWav, 2, (size_t)n / 2, f));
+            fclose(f);
+        } else {
+            s_micWavN = 16000 * 4;
+            s_micWav = malloc(s_micWavN * 2);
+            for (u32 i = 0; i < s_micWavN; i++) {
+                double t = i / 16000.0, env = (i % 8000) < 6000 ? 1.0 - (i % 8000) / 6000.0 : 0.0;
+                s_micWav[i] =
+                        (int16_t)(env * 9000 * (0.6 * __builtin_sin(t * 2 * 3.14159 * 220) + 0.4 * __builtin_sin(t * 2 * 3.14159 * 330)));
+            }
+        }
+    }
+    s_micWavPos = 0;
+    return 1;
+}
+void soundMicOff(void) { s_micCb = NULL; }
+static void mic_feed(void)
+{
+    if (!s_micCb || !s_micBuf) return;
+    for (int k = 0; k < 267; k++) {
+        int16_t v = s_micWavPos < s_micWavN ? s_micWav[s_micWavPos++] : 0;
+        s_micBuf[s_micFlip * s_micHalf + s_micFill++] = v;
+        if (s_micFill >= s_micHalf) {
+            s_micFill = 0;
+            MicCallback cb = s_micCb;
+            cb(s_micBuf + s_micFlip * s_micHalf, (int)(s_micHalf * 2));
+            s_micFlip ^= 1;
+            if (!s_micCb) return;
+        }
+    }
+}
 void DC_FlushRange(const void *b, u32 s)
 {
     (void)b;
@@ -395,6 +452,7 @@ static const char *next_shot_name(void)
 }
 static void shot(long f, const char *n) { shots[nShots++] = (Shot){ f, n }; }
 static long stopAt;
+int sim_live_export;
 typedef struct {
     long frame;
     const char *cmd;
@@ -407,6 +465,7 @@ static void at(long f, const char *c) { cmds[nCmds++] = (Cmd){ f, c }; }
 void swiWaitForVBlank(void)
 {
     audio_irq(16.715);
+    mic_feed();
     frame++;
     for (int i = 0; i < nCmds; i++)
         if (cmds[i].frame == frame) {
@@ -464,7 +523,7 @@ int main(void)
     shot(O + 71, "03_rack_graph");
     tap(O + 75, 0, 67, RY(5, 5));
     shot(O + 80, "03b_picker");
-    tap(O + 85, 0, 100, 101 + 3 * 14);
+    tap(O + 85, 0, 100, 87 + 3 * 14);
     shot(O + 95, "03c_synth_plugin");
     tap(O + 100, 0, 60, 44);
     shot(O + 105, "03d_preset_dropdown");
@@ -482,7 +541,7 @@ int main(void)
     press(O + 207, KEY_L | KEY_B);
     shot(O + 209, "03i_after_undo");
     tap(O + 210, 0, 67, RY(6, 6));
-    tap(O + 215, 0, 100, 101);
+    tap(O + 215, 0, 100, 87);
     shot(O + 222, "03f_bank");
     tap(O + 224, 0, 60, 44);
     shot(O + 227, "03f2_bank_list");
@@ -526,6 +585,7 @@ int main(void)
     tap(O + 580, 0, DOCK(1), 182);
     shot(O + 600, "12_rack_loaded");
     press(O + 605, KEY_L | KEY_X);
+    press(O + 606, KEY_A);
     shot(O + 607, "12b_export_done");
     press(O + 610, KEY_L | KEY_START);
     press(O + 620, KEY_START);
@@ -608,11 +668,11 @@ int main(void)
     tap(O + 1266, 0, DOCK(1), 182);
     for (long f = O + 1270; f <= O + 1300; f++) ev(f, KEY_TOUCH, 75, 123);
     shot(O + 1302, "32_menu_bounce");
-    tap(O + 1305, 0, 80, 138);
+    tap(O + 1305, 0, 80, 110);
     shot(O + 1330, "33_bounced");
     for (long f = O + 1335; f <= O + 1365; f++) ev(f, KEY_TOUCH, 75, 123);
     shot(O + 1367, "34_menu_unbounce");
-    tap(O + 1370, 0, 80, 138);
+    tap(O + 1370, 0, 80, 110);
     shot(O + 1385, "35_unbounced");
     tap(O + 1390, 0, DOCK(5), 182);
     tap(O + 1396, 0, 172, 7);
@@ -650,12 +710,12 @@ int main(void)
     hold(O + 1708, O + 1716, KEY_L);
     shot(O + 1715, "48_help_L");
     {
-        static const char *pg[7] = { "49_help_piano", "50_help_playlist", "51_help_pads", "52_help_mixer", "53_help_sounds",
-            "54_help_share", "55_help_about" };
+        static const char *pg[11] = { "49_help_piano", "50_help_playlist", "51_help_pads", "52_help_mixer", "53_help_sounds",
+            "54_help_share", "55a_help_auto", "55b_help_chop", "55c_help_rec", "55d_help_export", "55_help_about" };
         tap(O + 1720, 0, 237, 162);
-        for (int i = 0; i < 7; i++) {
-            tap(O + 1726 + i * 8, 0, 237, 162);
-            shot(O + 1731 + i * 8, pg[i]);
+        for (int i = 0; i < 11; i++) {
+            tap(O + 1726 + i * 5, 0, 237, 162);
+            shot(O + 1729 + i * 5, pg[i]);
         }
     }
     tap(O + 1790, 0, 18 + 54 + 26, 7);
@@ -685,6 +745,7 @@ int main(void)
         tap(O + 1894, 0, GW_CLOSE, 7);
     }
     press(O + 1900, KEY_L | KEY_X);
+    press(O + 1902, KEY_A);
     shot(O + 1910, "62_share");
     tap(O + 1914, 0, 128, 136);
     tap(O + 1920, 0, 8, 8);
@@ -718,13 +779,14 @@ int main(void)
     press(O + 2306, KEY_L | KEY_START);
     shot(O + 2332, "71_tut_export");
     press(O + 2336, KEY_L | KEY_X);
+    press(O + 2338, KEY_A);
     shot(O + 2346, "72_tut_share");
     tap(O + 2350, 0, 128, 136);
     shot(O + 2380, "73_tut_done");
     tap(O + 2392, 0, DOCK(1), 182);
     tap(O + 2398, 0, 67, RY(4, 4));
     shot(O + 2404, "74_add_menu");
-    tap(O + 2408, 0, 100, 101 + 4 * 14);
+    tap(O + 2408, 0, 100, 87 + 4 * 14);
     shot(O + 2420, "75_wavedraw");
     for (long f = O + 2424; f <= O + 2460; f++) {
         int i = (int)(f - O - 2424);
@@ -794,7 +856,7 @@ int main(void)
     shot(O + 3610, "s00_rack");
     tap(O + 3614, 0, 80, 155);
     shot(O + 3620, "s01_add_menu");
-    tap(O + 3628, 0, 100, 164);
+    tap(O + 3628, 0, 100, 150);
     shot(O + 3640, "s02_syrum_osc_a");
     {
         static const char *pg[5] = { "s03_syrum_osc_b", "s04_syrum_filter", "s05_syrum_mod", "s06_syrum_fx", "s07_syrum_global" };
@@ -816,27 +878,29 @@ int main(void)
     shot(O + 3880, "s11_rack_playing_syrum");
     for (long f = O + 3884; f <= O + 3914; f++) ev(f, KEY_TOUCH, 75, 144);
     shot(O + 3916, "s12_syrum_channel_menu");
-    tap(O + 3920, 0, 80, 96);
+    tap(O + 3920, 0, 80, 68);
+    shot(O + 3923, "s12b_syrum_macros");
+    tap(O + 3926, 0, 190, 46);
     shot(O + 3940, "s13_syrum_while_playing");
     press(O + 3950, KEY_Y);
     for (long f = O + 3956; f <= O + 3986; f++) ev(f, KEY_TOUCH, 75, 144);
-    tap(O + 3990, 0, 80, 124);
+    tap(O + 3990, 0, 80, 96);
     shot(O + 3996, "s14_dup_blocked");
     press(O + 4000, KEY_START);
     for (long f = O + 4006; f <= O + 4036; f++) ev(f, KEY_TOUCH, 75, 144);
-    tap(O + 4040, 0, 80, 138);
+    tap(O + 4040, 0, 80, 110);
     shot(O + 4070, "s15_rendered");
     press(O + 4074, KEY_START);
     shot(O + 4110, "s16_rendered_playing");
     press(O + 4114, KEY_START);
     tap(O + 4120, 0, 80, 154);
     shot(O + 4126, "s17_add_menu_again");
-    tap(O + 4130, 0, 100, 164);
+    tap(O + 4130, 0, 100, 150);
     shot(O + 4150, "s18_second_syrum");
     press(O + 4160, KEY_Y);
     for (long f = O + 4166; f <= O + 4196; f++) ev(f, KEY_TOUCH, 75, 123);
     shot(O + 4198, "s19_unrender_menu");
-    tap(O + 4200, 0, 80, 136);
+    tap(O + 4200, 0, 80, 108);
     shot(O + 4206, "s20_unrender_blocked");
     for (long f = O + 4212; f <= O + 4242; f++) ev(f, KEY_TOUCH, 75, 28);
     shot(O + 4244, "s21_hat_menu");

@@ -80,17 +80,32 @@ static void test_timing(void)
     CHECK(k == 7);
     if (k == 7) CHECK(fabs((pos[1] - pos[0]) - SP_STEP / 3) <= 1.5 && fabs((pos[4] - pos[3]) - SP_STEP / 4) <= 1.5);
 
+    for (int sw = 25; sw <= 75; sw += 50) {
+        setup_linear();
+        P.swing = (uint8_t)sw;
+        for (int s = 0; s < 4; s++) P.pat[1].steps[0][s].on = 1;
+        transport_start(&t);
+        mixer_start_transport(&M);
+        k = render_find(&t, (uint32_t)(SP_STEP * 4), pos, 64);
+        CHECK(k == 4);
+        if (k == 4) {
+            printf("  swing %d%%: odd step late by %.1f samples (expect %.1f)\n", sw, pos[1] - SP_STEP, SP_STEP * sw / 100);
+            CHECK(fabs(pos[1] - SP_STEP - SP_STEP * sw / 100) <= 1.5 && fabs(pos[2] - 2 * SP_STEP) <= 1.5);
+        }
+    }
     setup_linear();
-    P.swing = 50;
+    P.swing = 75;
+    P.ch[0].flags |= CH_FLAG_NOSWING;
     for (int s = 0; s < 4; s++) P.pat[1].steps[0][s].on = 1;
     transport_start(&t);
     mixer_start_transport(&M);
     k = render_find(&t, (uint32_t)(SP_STEP * 4), pos, 64);
     CHECK(k == 4);
     if (k == 4) {
-        printf("  swing 50%%: odd step late by %.1f samples (expect %.1f)\n", pos[1] - SP_STEP, SP_STEP / 4);
-        CHECK(fabs(pos[1] - SP_STEP - SP_STEP / 4) <= 1.5);
+        printf("  swing 75%% on a channel set to ignore it: odd step off by %.1f samples\n", pos[1] - SP_STEP);
+        CHECK(fabs(pos[1] - SP_STEP) <= 1.5);
     }
+    P.ch[0].flags &= (uint8_t)~CH_FLAG_NOSWING;
     setup_linear();
     P.pat[1].steps[0][0].on = 1;
     P.pat[1].steps[0][0].vel = 64;

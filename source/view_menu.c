@@ -53,9 +53,10 @@ static void draw_file(App *a, Surf *s)
     snprintf(t, sizeof(t), "%s", a->proj.name[0] ? a->proj.name : "Untitled");
     if (gfx_text_w(F_BODY, t) <= 76) gfx_text(s, F_BODY, 6, 17, t, C_ACCENT);
     else gfx_text_fit(s, F_SMALL, 6, 19, 76, t, C_ACCENT);
-    ui_button(s, 84, 17, 40, 16, "Wi-Fi", 0);
-    ui_button(s, 128, 17, 58, 16, "Rename", 0);
-    ui_button(s, 190, 17, 62, 16, "Save", 1);
+    ui_button(s, 84, 17, 36, 16, "Wi-Fi", 0);
+    ui_button(s, 122, 17, 42, 16, "Export", 0);
+    ui_button(s, 166, 17, 42, 16, "Rename", 0);
+    ui_button(s, 210, 17, 42, 16, "Save", 1);
     int n = act_song_count(), cur = act_song_current(a);
     if (!n) { gfx_text_c(s, F_SMALL, 0, GW, ROW_Y0 + 40, "No songs yet: Save keeps this one here", C_TEXT_DIM); }
     for (int r = 0; r < ROWS && a->fileScroll + r < n; r++) {
@@ -95,18 +96,22 @@ static void touch_file(App *a, int x, int y)
         touch_new(a, x, y);
         return;
     }
-    if (y >= 17 && y < 31 && x >= 190) {
+    if (y >= 17 && y < 31 && x >= 209) {
         a->fileOpen = 0;
         act_song_save(a, 0);
         ui_mark_all(a);
         return;
     }
-    if (y >= 17 && y < 31 && x >= 128 && x < 186) {
+    if (y >= 17 && y < 31 && x >= 165 && x < 209) {
         a->fileOpen = 0;
         kb_open(a, KB_PROJECT, 0);
         return;
     }
-    if (y >= 17 && y < 31 && x >= 84 && x < 126) {
+    if (y >= 17 && y < 31 && x >= 121 && x < 165) {
+        export_open(a);
+        return;
+    }
+    if (y >= 17 && y < 31 && x >= 84 && x < 121) {
         act_web_open(a);
         return;
     }

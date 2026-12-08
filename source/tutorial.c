@@ -22,7 +22,7 @@ static const TStep k_steps[T_STEPS] = {
     { "Draw 808 notes: tap the grid.", "Higher up = higher note. Draw 3 or more.", VIEW_PIANO },
     { "Open the Pads (dock), tab XY, and", "drag around: filter the whole beat!", -1 },
     { "Nice! Save it: press L + START.", "It goes in a slot in File.", -1 },
-    { "Export it: press L + X. You get a", "WAV and a picture to share.", -1 },
+    { "Export it: L + X, then tap Mix.", "You get a WAV and a picture to share.", -1 },
     { "You made a beat! Keep adding sounds,", "or import a MIDI file in File > New...", -1 },
 };
 

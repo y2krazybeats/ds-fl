@@ -21,9 +21,13 @@
 #define DSFL_NAME_MAX 8
 #define DSFL_ROOT_KEY 60
 #define DSFL_SYR_BYTES 2176
+#define DSFL_SWING_MAX 75
+#define DSFL_AUTO_LANES 8
+#define DSFL_AUTO_POINTS 96
 
 #define CH_FLAG_MONO 1
 #define CH_FLAG_BOUNCE 2
+#define CH_FLAG_NOSWING 4
 
 #define NOTE_SLIDE 1
 
@@ -87,6 +91,19 @@ typedef struct {
 #define DELAY_TIMES 5
 
 typedef struct {
+    uint16_t t;
+    int16_t v;
+} AutoPt;
+
+typedef struct {
+    uint8_t used;
+    uint8_t param;
+    uint8_t idx;
+    uint8_t n;
+    AutoPt pt[DSFL_AUTO_POINTS];
+} AutoLane;
+
+typedef struct {
     char name[DSFL_NAME_MAX];
     char samplePath[DSFL_PATH_MAX];
     uint8_t vol;
@@ -142,6 +159,7 @@ typedef struct {
     MixTrack mix[DSFL_MIX_INSERTS + 1];
     uint16_t notesIn[DSFL_PATTERNS][DSFL_CHANNELS];
     uint8_t syrum[DSFL_SYR_BYTES];
+    AutoLane lane[DSFL_AUTO_LANES];
 } Project;
 
 typedef struct {
@@ -151,6 +169,7 @@ typedef struct {
     uint32_t tick;
     uint32_t abs;
     uint32_t countIn;
+    uint32_t pos;
     uint8_t seqOk, seqSong, seqPat, nSrc, nEv, seqFull;
     uint16_t songBars;
     int16_t srcClip[DSFL_PL_TRACKS];

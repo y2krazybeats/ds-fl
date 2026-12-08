@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "audio_ds.h"
+#include "automation.h"
 #include "instr.h"
 #include "ui.h"
 #include "views.h"
@@ -130,7 +131,7 @@ void param_info(App *a, int p, ParamInfo *pi)
     switch (p) {
     case P_BPM: pi_set(pi, "TEMPO", pr->bpm, DSFL_BPM_MIN, DSFL_BPM_MAX, 0); break;
     case P_SWING:
-        pi_set(pi, "SWING", pr->swing, 0, 100, 0);
+        pi_set(pi, "SWING", pr->swing, 0, DSFL_SWING_MAX, 0);
         sprintf(pi->text, "%d%%", pr->swing);
         break;
     case P_CH_VOL:
@@ -246,6 +247,16 @@ void param_info(App *a, int p, ParamInfo *pi)
         sprintf(pi->text, "%+d dB", m->eq[k]);
         break;
     }
+    case P_SYR_CUT:
+    case P_SYR_RES:
+    case P_SYR_WT:
+    case P_SYR_VERB: {
+        static const char *l[4] = { "CUTOFF", "RESO", "WT POS", "REVERB" };
+        int v = auto_read(pr, p, a->sel);
+        pi_set(pi, l[p - P_SYR_CUT], v, 0, 127, 0);
+        sprintf(pi->text, "%d%%", v * 100 / 127);
+        break;
+    }
     case P_PRESET: {
         int n = preset_count(a, a->sel), i = a->twParam == P_PRESET ? a->twPreview : a->presetPend >= 0 ? a->presetPend : cur_preset(a);
         pi_set(pi, c->type == CH_ROMPLER ? "SOUND" : "PRESET", i, 0, n - 1, 0);
@@ -359,10 +370,20 @@ void param_set(App *a, int p, int val)
     case P_PRESET:
         if (val != cur_preset(a)) act_set_preset(a, a->sel, val);
         break;
+    case P_SYR_CUT:
+    case P_SYR_RES:
+    case P_SYR_WT:
+    case P_SYR_VERB:
+        app_lock();
+        auto_write(pr, p, a->sel, val);
+        if (g_autoSyrum) g_autoSyrum(auto_syrum_id(p), val);
+        app_unlock();
+        break;
     default:
         if (p >= P_SYN0 && p < P_SYN0 + SP_COUNT) c->prm[p - P_SYN0] = (uint8_t)val;
         break;
     }
+    autorec_value(a, p);
     if (p >= P_SYN0 && p < P_SYN0 + SP_COUNT) a->dirtyTop = 1;
     else if (a->view == VIEW_MIXER && (p == P_MIX_VOL || p == P_MIX_PAN || p == P_MIX_SEND || p == P_MIX_REV ||
                                               (p >= P_EQ_LO && p <= P_EQ_HI) || (p >= P_MIX_DUCK && p <= P_MIX_DUCK_REL))) {

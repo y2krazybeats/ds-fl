@@ -72,3 +72,35 @@ int chop_detect(const int16_t *d, uint32_t frames, uint32_t rate, int max, uint3
     }
     return n;
 }
+
+uint32_t chop_zero(const int16_t *d, uint32_t frames, uint32_t pos, uint32_t win)
+{
+    if (!d || frames < 2) return pos;
+    if (pos >= frames) pos = frames - 1;
+    if (pos == 0) return 0;
+    for (uint32_t k = 0; k <= win; k++) {
+        uint32_t a = pos >= k ? pos - k : 0, b = pos + k < frames ? pos + k : frames - 1;
+        if (a > 0 && ((d[a - 1] < 0) != (d[a] < 0) || d[a] == 0)) return a;
+        if (b > 0 && ((d[b - 1] < 0) != (d[b] < 0) || d[b] == 0)) return b;
+    }
+    return pos;
+}
+
+void chop_fade(int16_t *d, uint32_t n, uint32_t in, uint32_t out)
+{
+    if (in > n / 2) in = n / 2;
+    if (out > n / 2) out = n / 2;
+    for (uint32_t i = 0; i < in; i++) d[i] = (int16_t)((int32_t)d[i] * (int32_t)i / (int32_t)in);
+    for (uint32_t i = 0; i < out; i++) d[n - 1 - i] = (int16_t)((int32_t)d[n - 1 - i] * (int32_t)i / (int32_t)out);
+}
+
+int chop_add(uint32_t *m, int n, int max, uint32_t pos)
+{
+    if (n >= max) return -1;
+    int k = 0;
+    while (k < n && m[k] < pos) k++;
+    if (k < n && m[k] == pos) return -1;
+    for (int i = n; i > k; i--) m[i] = m[i - 1];
+    m[k] = pos;
+    return k;
+}

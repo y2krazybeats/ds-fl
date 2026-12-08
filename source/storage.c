@@ -48,7 +48,7 @@ int storage_init(void)
         }
     if (!s_ok) return 0;
 
-    static const char *subs[] = { "samples", "kit", "projects", "exports", "rompler", "bounces", "kits", "midi" };
+    static const char *subs[] = { "samples", "kit", "projects", "exports", "rompler", "bounces", "kits", "midi", "chops", "recordings" };
     char p[64];
     for (unsigned i = 0; i < sizeof(subs) / sizeof(subs[0]); i++) {
         storage_path(p, sizeof(p), subs[i]);

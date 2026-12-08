@@ -116,6 +116,38 @@ void ui_window(Surf *s, int x, int y, int w, int h, const char *title)
     gfx_text_fit(s, F_SMALL, x + 13, y + 2, w - 18, title, C_TEXT);
 }
 
+void ui_rec_button(App *a, Surf *s, int x, int y)
+{
+    int on = a->autoRec;
+    ui_button(s, x, y, 38, 13, NULL, on);
+    gfx_disc(s, x + 8, y + 6, 3, on ? C_REC : HEXC(0x7D868C));
+    gfx_text(s, F_SMALL, x + 14, y + 1, "REC", on ? HEXC(0xFFB04A) : C_TEXT);
+}
+
+void app_popup(App *a, const char *title, const char *l1, const char *l2, const char *l3)
+{
+    snprintf(a->popTitle, sizeof(a->popTitle), "%s", title);
+    snprintf(a->popText[0], sizeof(a->popText[0]), "%s", l1 ? l1 : "");
+    snprintf(a->popText[1], sizeof(a->popText[1]), "%s", l2 ? l2 : "");
+    snprintf(a->popText[2], sizeof(a->popText[2]), "%s", l3 ? l3 : "");
+    a->popup = 1;
+    a->dirtyBot = 1;
+}
+
+#define POP_X 28
+#define POP_W 200
+#define POP_Y 50
+#define POP_H 84
+
+void popup_draw(App *a, Surf *s)
+{
+    gfx_blend(s, 0, 0, GW, DOCK_Y, HEXC(0x000000), 8);
+    ui_window(s, POP_X, POP_Y, POP_W, POP_H, a->popTitle);
+    for (int i = 0; i < 3; i++)
+        if (a->popText[i][0]) gfx_text_c(s, F_SMALL, POP_X + 4, POP_W - 8, POP_Y + 20 + i * 12, a->popText[i], C_TEXT);
+    ui_button(s, POP_X + POP_W / 2 - 24, POP_Y + POP_H - 20, 48, 15, "OK", 0);
+}
+
 const char *ui_fit_name(const char *n, int w, char *out, int len)
 {
     snprintf(out, len, "%s", n);
@@ -483,7 +515,7 @@ static void pd_build(App *a)
 static int add_count(void)
 {
     int nb = audio_bank_count();
-    return 4 + (nb ? nb : 1);
+    return 5 + (nb ? nb : 1);
 }
 void add_item(int i, char *b, int n, const char **hint, uint32_t *col)
 {
@@ -510,6 +542,12 @@ void add_item(int i, char *b, int n, const char **hint, uint32_t *col)
         snprintf(b, n, "Syrum");
         *hint = "wavetable synth";
         *col = 0x4AA8F0;
+        return;
+    }
+    if (i == nm + 4) {
+        snprintf(b, n, "Mic recording");
+        *hint = "use the DS mic";
+        *col = 0xE0574F;
         return;
     }
     if (!nb) {
@@ -568,8 +606,11 @@ static void dd_item(App *a, int i, char *b, int n, const char **group, Col *chip
         *chip = HEXC(col);
     } else if (a->dd == DD_CHANNEL) {
         static const char *k_cm[CM_COUNT] = { "Plugin window", "Rename...", "Duplicate", "Render to audio", "Clear steps + notes",
-            "x Delete channel" };
-        snprintf(b, n, "%s", (i == CM_BOUNCE && act_is_bounced(a, a->ddCh)) ? "Unrender (instrument back)" : k_cm[i]);
+            "Chop sample...", "Swing: on", "x Delete channel" };
+        const char *t = k_cm[i];
+        if (i == CM_BOUNCE && act_is_bounced(a, a->ddCh)) t = "Unrender (instrument back)";
+        if (i == CM_SWING && (a->proj.ch[a->ddCh].flags & CH_FLAG_NOSWING)) t = "Swing: off (stays straight)";
+        snprintf(b, n, "%s", t);
     } else if (i >= s_pdN) {
         static const char *k_pd[PD_EXTRAS] = { "+ New pattern", "Rename this pattern...", "x Clear this pattern" };
         snprintf(b, n, "%s", k_pd[i - s_pdN]);
@@ -717,7 +758,8 @@ static int dd_touch(App *a, Input *in)
 
 static int swapped(const App *a)
 {
-    return !a->fileOpen && !a->kbOpen && !a->webOpen && !a->shareOpen && (a->tweak || (a->view == VIEW_RACK && a->plugOpen));
+    return !a->fileOpen && !a->kbOpen && !a->chopOpen && !a->expOpen && !a->recOpen && !a->webOpen && !a->shareOpen &&
+           (a->tweak || (a->view == VIEW_RACK && a->plugOpen));
 }
 
 #define TW_Y0 36
@@ -743,8 +785,8 @@ static void draw_tweak_hint(App *a, Surf *s)
     if (a->view == VIEW_RACK) snprintf(t, sizeof(t), "%s - %s", a->proj.ch[a->sel].name, chan_type_name(&a->proj.ch[a->sel]));
     else if (a->view == VIEW_MIXER) snprintf(t, sizeof(t), "Mixer - %s", a->proj.mix[a->mixSel].name);
     else snprintf(t, sizeof(t), "Tweak - drag a knob up / down");
-    gfx_text_fit(s, F_SMALL, 3, HINT_Y, 200, a->statusTimer > 0 ? a->status : t, a->statusTimer > 0 ? C_ACCENT : C_TEXT);
-    gfx_text_r(s, F_SMALL, 253, HINT_Y, "TWEAK", C_ACCENT);
+    gfx_text_fit(s, F_SMALL, 3, HINT_Y, 206, a->statusTimer > 0 ? a->status : t, a->statusTimer > 0 ? C_ACCENT : C_TEXT);
+    ui_rec_button(a, s, 216, HINT_Y - 1);
 }
 
 static void draw_tweak_panel(App *a, Surf *s)
@@ -817,6 +859,10 @@ static void tweak_touch(App *a, Input *in)
                 a->twStart = a->proj.bpm;
             }
             ui_mark_all(a);
+            return;
+        }
+        if (in->ty >= HINT_Y - 1 && in->ty < HINT_Y + 15 && (a->view == VIEW_RACK ? in->tx >= 200 && in->tx < 241 : in->tx >= 214)) {
+            autorec_toggle(a);
             return;
         }
         if (a->view == VIEW_RACK && plugin_touch(a, in)) return;
@@ -994,6 +1040,36 @@ int ui_draw(App *a)
         a->dirtyTop = a->dirtyBot = 1;
     }
 
+    if (a->expOpen == 1 && !a->popup) {
+        if (a->dirtyBot) {
+            a->expOpen = 0;
+            int keepTop = a->dirtyTop;
+            a->dirtyTop = 0;
+            ui_draw(a);
+            a->dirtyTop = keepTop;
+            a->expOpen = 1;
+            export_draw(a, &g_bot);
+            ui_rows(&g_bot, 0, GH);
+            a->dirtyBot = 0;
+            out |= 1;
+        }
+        return out;
+    }
+    if (a->popup) {
+        if (a->dirtyBot) {
+            a->popup = 0;
+            int keepTop = a->dirtyTop;
+            a->dirtyTop = 0;
+            ui_draw(a);
+            a->dirtyTop = keepTop;
+            a->popup = 1;
+            popup_draw(a, &g_bot);
+            ui_rows(&g_bot, 0, GH);
+            a->dirtyBot = 0;
+            out |= 1;
+        }
+        return out;
+    }
     if (a->webOpen) {
         if (a->dirtyBot) {
             out |= 1;
@@ -1007,6 +1083,22 @@ int ui_draw(App *a)
         if (a->dirtyBot) {
             out |= 1;
             draw_share_bot(a, &g_bot);
+            draw_dock(a, &g_bot);
+            s_ovValid[0] = 0;
+            ui_rows(&g_bot, 0, GH);
+        }
+    } else if (a->recOpen) {
+        if (a->dirtyBot) {
+            out |= 1;
+            rec_draw(a, &g_bot);
+            draw_dock(a, &g_bot);
+            s_ovValid[0] = 0;
+            ui_rows(&g_bot, 0, GH);
+        }
+    } else if (a->chopOpen) {
+        if (a->dirtyBot) {
+            out |= 1;
+            chop_draw(a, &g_bot);
             draw_dock(a, &g_bot);
             s_ovValid[0] = 0;
             ui_rows(&g_bot, 0, GH);
@@ -1119,6 +1211,13 @@ void ui_input(App *a, Input *in)
     preset_tick(a);
     a->touchHeld = in->touching;
     a->frameNo++;
+    if (a->popup) {
+        if ((in->tdown && in->ty < DOCK_Y) || (in->down & (KEY_A | KEY_B))) {
+            a->popup = 0;
+            ui_mark_all(a);
+        }
+        return;
+    }
     if (a->shareOpen) {
         if (in->tdown && in->ty >= 126 && in->ty < 146 && in->tx >= 44 && in->tx < 124) {
             a->shareOpen = 0;
@@ -1134,6 +1233,32 @@ void ui_input(App *a, Input *in)
     if (a->kbOpen) {
         kb_input(a, in);
         return;
+    }
+    if ((a->expOpen || a->recOpen || a->chopOpen) && in->tdown && in->ty >= DOCK_Y && dock_hit(in->tx) == -2) {
+        int pg = a->expOpen ? HP_EXPORT : a->recOpen ? HP_REC : HP_CHOP;
+        if (a->recOpen) rec_input(a, &(Input){ .down = KEY_B });
+        a->expOpen = a->chopOpen = 0;
+        a->helpPage = pg;
+        a->helpMore = 0;
+        act_open_menu(a, 3);
+        return;
+    }
+    if (a->expOpen) {
+        export_input(a, in);
+        return;
+    }
+    if (a->recOpen) {
+        rec_input(a, in);
+        return;
+    }
+    if (a->chopOpen) {
+        if (in->tdown && in->ty >= DOCK_Y) {
+            a->chopOpen = 0;
+            ui_mark_all(a);
+        } else {
+            chop_input(a, in);
+            return;
+        }
     }
     if (tut_menu_touch(a, in)) return;
     if (a->dd && (in->touching || in->tup) && in->startY < DOCK_Y) {

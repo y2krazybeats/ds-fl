@@ -3,6 +3,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "automation.h"
 #include "history.h"
 #include "mixer.h"
 #include "skin.h"
@@ -41,6 +42,14 @@ static void ext_reset(void)
     syrum_kill();
     syrum_clear_fx();
     s_tail = 0;
+}
+
+static void auto_syr(int id, int v)
+{
+    SyrPatch *live = syrum_patch();
+    if (!s_ready || id < 0 || id >= NP || live->p[id] == (int8_t)v) return;
+    live->p[id] = (int8_t)v;
+    syrum_changed(id);
 }
 
 static const MixExt k_ext = { ext_on, ext_off, ext_all_off, ext_render, ext_busy, ext_reset };
@@ -107,6 +116,7 @@ int syrum_host_start(uint32_t rate)
     syrum_ui_init();
     s_rate = rate;
     s_ready = 1;
+    g_autoSyrum = auto_syr;
     return 1;
 }
 

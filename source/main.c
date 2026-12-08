@@ -78,7 +78,7 @@ int act_is_bounced(App *a, int ch)
     return 1;
 }
 
-static void bounce_progress(int pct, void *u)
+static int bounce_progress(int pct, void *u)
 {
     (void)u;
     Surf *s = &g_bot;
@@ -90,6 +90,7 @@ static void bounce_progress(int pct, void *u)
     sprintf(b, "%d%%", pct);
     gfx_text_c(s, F_SMALL, 48, 160, 105, b, C_TEXT);
     ui_present(1, 0);
+    return 0;
 }
 
 static void act_bounce(App *a, int ch)
@@ -265,6 +266,16 @@ void act_channel_menu(App *a, int ch, int cmd)
         if (act_is_bounced(a, ch)) act_unbounce(a, ch);
         else act_bounce(a, ch);
         return;
+    case CM_SWING:
+        app_lock();
+        p->ch[ch].flags ^= CH_FLAG_NOSWING;
+        app_unlock();
+        app_status(a, (p->ch[ch].flags & CH_FLAG_NOSWING) ? "This channel ignores swing now" : "This channel swings again");
+        break;
+    case CM_CHOP:
+        act_select_channel(a, ch);
+        chop_open(a);
+        return;
     case CM_CLEAR:
         app_lock();
         for (int pt = 0; pt < DSFL_PATTERNS; pt++) engine_clear_channel(p, pt, ch);
@@ -287,6 +298,8 @@ void act_channel_menu(App *a, int ch, int cmd)
         if (a->sel >= p->numChannels) a->sel = p->numChannels - 1;
         if (a->rackScroll > 0 && a->rackScroll + 8 > p->numChannels) a->rackScroll = p->numChannels > 8 ? p->numChannels - 8 : 0;
         a->prSel = a->plSel = -1;
+        a->plLane = a->plPt = -1;
+        a->plLane = a->plPt = -1;
         a->plBrushAudio = -1;
         a->plugOpen = 0;
         a->tweak = 0;
@@ -565,56 +578,6 @@ int act_import_audio(App *a, const char *path)
     return ch;
 }
 
-static void export_progress(int pct, void *u)
-{
-    (void)u;
-    Surf *s = &g_bot;
-    gfx_blend(s, 0, 0, GW, GH, HEXC(0x000000), 8);
-    ui_window(s, 38, 70, 180, 52, "Exporting WAV");
-    gfx_fill(s, 48, 94, 160, 10, HEXC(0x161B1D));
-    gfx_fill(s, 48, 94, pct * 160 / 100, 10, C_ACCENT);
-    char b[8];
-    sprintf(b, "%d%%", pct);
-    gfx_text_c(s, F_SMALL, 48, 160, 105, b, C_TEXT);
-    ui_present(1, 0);
-}
-
-static void do_export(App *a)
-{
-    if (!storage_ok()) {
-        app_status(a, "No SD card - can't export");
-        return;
-    }
-    if (a->tr.playing) audio_stop();
-    char base[16], path[DSFL_PATH_MAX], err[48];
-    const char *src = a->proj.songMode ? "song" : a->proj.pat[a->proj.curPat].name;
-    int j = 0;
-    for (int i = 0; src[i] && j < 12; i++) {
-        char c = src[i];
-        base[j++] = (char)(((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) ? c : '_');
-    }
-    base[j] = 0;
-    for (int n = 1; n < 100; n++) {
-        snprintf(path, sizeof(path), "%s/exports/%s_%02d.wav", storage_root(), base, n);
-        FILE *f = fopen(path, "rb");
-        if (!f) break;
-        fclose(f);
-    }
-    ui_draw(a);
-    if (audio_export(path, a->proj.songMode, export_progress, a, err, sizeof(err))) {
-        const char *bn = strrchr(path, '/');
-        char msg[64];
-        snprintf(msg, sizeof(msg), "Exported %.50s", bn ? bn + 1 : path);
-        app_status(a, msg);
-        char png[DSFL_PATH_MAX];
-        share_write_card(a, path, png, sizeof(png));
-        snprintf(a->sharePath, sizeof(a->sharePath), "%s", bn ? bn + 1 : path);
-        a->shareOpen = 1;
-        a->tutExported = 1;
-    } else app_status(a, err);
-    ui_mark_all(a);
-}
-
 void act_project_changed(App *a, const char *ok)
 {
     history_reset(a);
@@ -629,6 +592,7 @@ void act_project_changed(App *a, const char *ok)
     audio_load_kit_and_channels(msg, sizeof(msg));
     if (a->sel >= a->proj.numChannels) a->sel = 0;
     a->prSel = a->plSel = -1;
+    a->plLane = a->plPt = -1;
     pr_clear_marks(a);
     a->plBrushAudio = -1;
     app_status(a, msg[0] ? msg : ok);
@@ -963,6 +927,7 @@ int main(int argc, char **argv)
     a->prSnap = DSFL_TICKS_PER_STEP;
     a->prLastLen = 2 * DSFL_TICKS_PER_STEP;
     a->prSel = a->plSel = -1;
+    a->plLane = a->plPt = -1;
     a->param = P_CH_PAN;
     a->rackHeadDrawn = -1;
     a->prTapNote = -1;
@@ -1076,7 +1041,9 @@ int main(int argc, char **argv)
         }
 
         syrum_host_sync(&a->proj);
-        if (a->plugOpen && !syrum_edit_active() && a->sel < a->proj.numChannels && a->proj.ch[a->sel].type == CH_SYRUM) {
+        if (a->syrReq && !syrum_edit_active() && a->sel < a->proj.numChannels && a->proj.ch[a->sel].type == CH_SYRUM) {
+            a->syrReq = 0;
+            a->plugOpen = 1;
             if (syrum_host_ready()) syrum_edit_open(a);
             else {
                 a->plugOpen = 0;
@@ -1127,7 +1094,7 @@ int main(int argc, char **argv)
         }
         if ((in.down & KEY_X) && L) {
             in.down &= ~KEY_X;
-            do_export(a);
+            export_open(a);
         }
         if ((in.down & KEY_B) && (L || (in.held & KEY_R)) && !in.touching) {
             in.down &= ~KEY_B;
@@ -1145,6 +1112,8 @@ int main(int argc, char **argv)
         }
 
         tut_tick(a);
+        autorec_tick(a);
+        rec_tick(a);
         poll_audio(a, frame);
         history_autosave_tick(a, in.touching);
         if (a->statusTimer > 0 && --a->statusTimer == 0) a->dirtyBar = 1;

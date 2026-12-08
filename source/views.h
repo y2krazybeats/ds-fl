@@ -132,6 +132,22 @@ void act_load_autosave(App *a);
 void act_open_menu(App *a, int tab);
 void act_set_skin(App *a, int id);
 void act_set_vis(App *a, int mode);
+enum {
+    HP_BUTTONS = 0,
+    HP_RACK,
+    HP_PIANO,
+    HP_PLAYLIST,
+    HP_PADS,
+    HP_MIXER,
+    HP_SOUNDS,
+    HP_SHARE,
+    HP_AUTO,
+    HP_CHOP,
+    HP_REC,
+    HP_EXPORT,
+    HP_ABOUT,
+    HELP_PAGES
+};
 int help_page_for_view(int view);
 void help_draw(App *a, Surf *s);
 int help_tick(App *a, Surf *s);
@@ -148,6 +164,25 @@ int share_write_card(const App *a, const char *wavPath, char *pngPath, int pngLe
 void share_draw_card(const App *a, Surf *s, int x, int y);
 int share_write_png(const App *a, const char *path);
 void vis_strip(App *a, Surf *s, int x, int y, int w, int h);
+int autorec_index(const App *a, int param);
+void autorec_lane_label(const Project *p, int lane, char *top, int tn, char *bot, int bn);
+void autorec_toggle(App *a);
+void autorec_value(App *a, int param);
+void autorec_tick(App *a);
+void autorec_format(int param, int v, char *out, int n);
+void ui_rec_button(App *a, Surf *s, int x, int y);
+void popup_draw(App *a, Surf *s);
+int chop_can_open(App *a);
+void chop_open(App *a);
+void chop_draw(App *a, Surf *s);
+void chop_input(App *a, Input *in);
+void export_open(App *a);
+void rec_open(App *a);
+void rec_draw(App *a, Surf *s);
+void rec_input(App *a, Input *in);
+int rec_tick(App *a);
+void export_draw(App *a, Surf *s);
+void export_input(App *a, Input *in);
 void menu_draw(App *a, Surf *s);
 int menu_tick(App *a, Surf *s);
 void menu_touch(App *a, Input *in);
@@ -180,7 +215,7 @@ void add_item(int i, char *b, int n, const char **hint, uint32_t *col);
 void rack_open_add(App *a);
 void rack_add_pick(App *a, int i);
 enum { PD_NEW = 0, PD_RENAME, PD_CLEAR, PD_EXTRAS };
-enum { CM_PLUGIN = 0, CM_RENAME, CM_DUP, CM_BOUNCE, CM_CLEAR, CM_DELETE, CM_COUNT };
+enum { CM_PLUGIN = 0, CM_RENAME, CM_DUP, CM_BOUNCE, CM_CLEAR, CM_CHOP, CM_SWING, CM_DELETE, CM_COUNT };
 int act_is_bounced(App *a, int ch);
 
 enum { KB_PROJECT = 0, KB_PATTERN, KB_CHANNEL };

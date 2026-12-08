@@ -8,39 +8,7 @@
 
 typedef enum { VIEW_PLAYLIST = 0, VIEW_RACK, VIEW_PIANO, VIEW_MIXER, VIEW_BROWSER, VIEW_PADS, VIEW_COUNT } View;
 
-typedef enum {
-    P_BPM = 0,
-    P_SWING,
-    P_CH_VOL,
-    P_CH_PAN,
-    P_CH_PITCH,
-    P_CH_FX,
-    P_PAT_LEN,
-    P_NOTE_VEL,
-    P_NOTE_LEN,
-    P_SNAP,
-    P_MIX_VOL,
-    P_MIX_PAN,
-    P_MIX_SEND,
-    P_DLY_TIME,
-    P_DLY_FB,
-    P_CLIP_THRES,
-    P_CLIP_POST,
-    P_PRESET,
-    P_SYN0,
-    P_EQ_LO = P_SYN0 + SP_COUNT,
-    P_EQ_MID,
-    P_EQ_HI,
-    P_MIX_REV,
-    P_REV_SIZE,
-    P_REV_DAMP,
-    P_CH_DRIVE,
-    P_CH_FINE,
-    P_MIX_DUCK,
-    P_MIX_DUCK_AMT,
-    P_MIX_DUCK_REL,
-    P_COUNT
-} Param;
+#include "param_ids.h"
 
 #define MAX_VIEW_PARAMS 16
 
@@ -175,9 +143,20 @@ typedef struct {
     int drag;
     int dragA, dragB, dragC;
     int hint;
+
+    int autoRec;
+    int plRows, plLane, plPt;
+    int popup;
+    char popTitle[28];
+    char popText[3][44];
+    int chopOpen;
+    int recOpen;
+    int expOpen;
+    int syrReq;
 } App;
 
 void app_status(App *a, const char *msg);
+void app_popup(App *a, const char *title, const char *l1, const char *l2, const char *l3);
 void app_lock(void);
 void app_unlock(void);
 

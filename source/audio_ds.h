@@ -49,10 +49,12 @@ const char *audio_label(int ch);
 uint32_t audio_frames(int ch);
 uint32_t audio_slice_frames(int ch);
 uint32_t audio_sample_rate(int ch);
+const int16_t *audio_mix_data(int ch, uint32_t *frames, uint32_t *rate);
 const int8_t *audio_wave(int ch);
 
 int audio_preview_file(const char *path, char *err, int errLen);
 void audio_preview_stop(void);
+void audio_preview_mem(const int16_t *d, uint32_t frames, uint32_t rate);
 int audio_draw_update(int ch);
 void audio_scope_enable(int on);
 void audio_scope(int16_t *out, int n);
@@ -64,10 +66,11 @@ uint32_t audio_ram_used(void);
 uint32_t audio_ram_budget(void);
 uint32_t audio_rate(void);
 
-int audio_bounce(int ch, const char *path, const int *pats, int npats, uint32_t *segStart, void (*cb)(int, void *), void *user, char *err,
+int audio_bounce(int ch, const char *path, const int *pats, int npats, uint32_t *segStart, int (*cb)(int, void *), void *user, char *err,
         int errLen);
-int audio_export_proj(const Project *p, int solo, const char *path, void (*cb)(int, void *), void *user, char *err, int errLen);
-int audio_export(const char *path, int songMode, void (*cb)(int, void *), void *user, char *err, int errLen);
+int audio_export_proj(const Project *p, int solo, const char *path, int (*cb)(int, void *), void *user, char *err, int errLen);
+int audio_export_with(const Project *p, const char *path, int songMode, int (*cb)(int, void *), void *user, char *err, int errLen);
+int audio_export(const char *path, int songMode, int (*cb)(int, void *), void *user, char *err, int errLen);
 
 int audio_cpu_percent(void);
 void audio_cpu_split(int *voices, int *fx, int *master);

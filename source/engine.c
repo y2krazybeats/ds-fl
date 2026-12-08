@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "automation.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -279,6 +280,7 @@ int engine_channel_delete(Project *p, int ch)
         if (t->duckSrc == ch + 1) t->duckSrc = 0;
         else if (t->duckSrc > ch + 1) t->duckSrc--;
     }
+    auto_channel_deleted(p, ch);
     for (int c = ch; c < DSFL_CHANNELS - 1; c++) {
         p->ch[c] = p->ch[c + 1];
         for (int pt = 0; pt < DSFL_PATTERNS; pt++) memcpy(p->pat[pt].steps[c], p->pat[pt].steps[c + 1], sizeof(p->pat[pt].steps[c]));
@@ -400,11 +402,11 @@ void transport_stop(Transport *t)
     t->seqOk = 0;
 }
 
-static int swing_off(const Project *p, int step)
+static int swing_off(const Project *p, int step, int ch)
 {
-    if (!(step & 1)) return 0;
-    int sw = p->swing > 100 ? 100 : p->swing;
-    return sw * (DSFL_TICKS_PER_STEP / 2) / 100;
+    if (!(step & 1) || (ch < DSFL_CHANNELS && (p->ch[ch].flags & CH_FLAG_NOSWING))) return 0;
+    int sw = p->swing > DSFL_SWING_MAX ? DSFL_SWING_MAX : p->swing;
+    return sw * DSFL_TICKS_PER_STEP / 100;
 }
 
 HOT static void play_steps(const Project *p, int pi, uint32_t lt, const SeqOut *out)
@@ -412,13 +414,15 @@ HOT static void play_steps(const Project *p, int pi, uint32_t lt, const SeqOut *
     const Pattern *pt = &p->pat[pi];
     int step = (int)(lt / DSFL_TICKS_PER_STEP);
     int tick = (int)(lt % DSFL_TICKS_PER_STEP);
-    int off = swing_off(p, step);
-    int rel = tick - off;
-    if (rel < 0 || step >= pt->lenSteps) return;
+    if (step >= pt->lenSteps) return;
+    int swOff = swing_off(p, step, DSFL_CHANNELS);
     for (int c = 0; c < p->numChannels; c++) {
         const Step *s = &pt->steps[c][step];
         int r = s->on;
         if (r <= 0 || p->notesIn[pi][c]) continue;
+        int off = (p->ch[c].flags & CH_FLAG_NOSWING) ? 0 : swOff;
+        int rel = tick - off;
+        if (rel < 0) continue;
         if (r == 1) {
             if (rel != 0) continue;
         } else {
@@ -434,7 +438,7 @@ HOT static void play_steps(const Project *p, int pi, uint32_t lt, const SeqOut *
 static inline uint32_t note_fire_tick(const Project *p, const Note *n)
 {
     uint32_t st = n->start;
-    if ((st % DSFL_TICKS_PER_STEP) == 0) st += (uint32_t)swing_off(p, (int)(st / DSFL_TICKS_PER_STEP));
+    if ((st % DSFL_TICKS_PER_STEP) == 0) st += (uint32_t)swing_off(p, (int)(st / DSFL_TICKS_PER_STEP), n->ch);
     return st;
 }
 
@@ -515,6 +519,7 @@ HOT void transport_tick(Transport *t, const Project *p, const SeqOut *out)
             t->seqPat = p->curPat;
             seq_collect(t, p, 0, p->curPat, lt);
         }
+        t->pos = lt;
         play_steps(p, p->curPat, lt, out);
         play_notes(t, p, 0, p->curPat, lt, out);
         t->step = (int)(lt / DSFL_TICKS_PER_STEP);
@@ -535,6 +540,7 @@ HOT void transport_tick(Transport *t, const Project *p, const SeqOut *out)
             }
         }
         uint32_t st = t->tick % songLen;
+        t->pos = st;
         int bar = (int)(st / DSFL_TICKS_PER_BAR);
         if (p->metro && out->beat && st % (DSFL_TICKS_PER_STEP * 4) == 0) out->beat(out->user, st % DSFL_TICKS_PER_BAR == 0);
         if (rebuild) {
