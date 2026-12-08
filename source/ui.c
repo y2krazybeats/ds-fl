@@ -986,6 +986,7 @@ static void ov_restore(Surf *s, int k)
         }
         if (r.x + r.w > GW) r.w = GW - r.x;
         if (r.y + r.h > GH) r.h = GH - r.y;
+        if (r.w <= 0 || r.h <= 0) continue;
         for (int j = 0; j < r.h; j++) memcpy(&s->px[(r.y + j) * GW + r.x], &s_clean[k][(r.y + j) * GW + r.x], r.w * sizeof(Col));
     }
     s_ovN[k] = 0;
