@@ -402,8 +402,7 @@ static void to_channels(App *a)
     base_name(a, nm, sizeof(nm));
     char sub[DSFL_PATH_MAX];
     unique_rel(sub, sizeof(sub), "chops/%s%s", nm);
-    snprintf(dir, sizeof(dir), "%s/%s", storage_root(), sub);
-    if (!mk_dir(dir)) {
+    if (snprintf(dir, sizeof(dir), "%s/%s", storage_root(), sub) >= (int)sizeof(dir) || !mk_dir(dir)) {
         app_status(a, "Can't make the chops folder");
         return;
     }
@@ -414,14 +413,14 @@ static void to_channels(App *a)
     memcpy(srcName, p->ch[src].name, sizeof(srcName));
     for (int i = 0; i < n; i++) {
         uint32_t st = pos[i], en = i + 1 < n ? pos[i + 1] : fr;
-        snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1);
-        snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
+        int fits = snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1) < (int)sizeof(rel);
+        fits = fits && snprintf(full, sizeof(full), "%s/%s", storage_root(), rel) < (int)sizeof(full);
         d = mix_data(a, &fr, &rate);
-        if (en <= st || !write_faded(d + st, en - st, rate, full)) {
+        if (en <= st || !fits || !write_faded(d + st, en - st, rate, full)) {
             for (int k = 0; k <= i; k++) {
-                snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, k + 1);
-                snprintf(full, sizeof(full), "%s/%s", storage_root(), rel);
-                remove(full);
+                if (snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, k + 1) < (int)sizeof(rel) &&
+                        snprintf(full, sizeof(full), "%s/%s", storage_root(), rel) < (int)sizeof(full))
+                    remove(full);
             }
             remove(dir);
             app_status(a, en <= st ? "A slice is empty: move the lines apart" : "Write failed (SD full?)");
@@ -433,8 +432,7 @@ static void to_channels(App *a)
     for (int i = 0; i < n; i++) {
         int ch = act_add_channel(a, CH_SAMPLER, KIT_PERC);
         if (ch < 0) break;
-        snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1);
-        if (!act_load_sample(a, ch, rel)) {
+        if (snprintf(rel, sizeof(rel), "%s/%s_%02d.wav", sub, nm, i + 1) >= (int)sizeof(rel) || !act_load_sample(a, ch, rel)) {
             app_lock();
             engine_channel_delete(p, ch);
             app_unlock();

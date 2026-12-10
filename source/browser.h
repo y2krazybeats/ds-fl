@@ -34,6 +34,8 @@ void browser_add_recent(Browser *b, const char *path);
 #define KIT_MAX 32
 #define KIT_FILE 112
 
+typedef char KitPath[KIT_FILE];
+
 typedef struct {
     char file[KIT_FILE];
     char name[DSFL_NAME_MAX];

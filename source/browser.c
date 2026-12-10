@@ -238,7 +238,7 @@ static void clean_name(const char *rel, char *out)
 
 static int rel_cmp(const void *a, const void *b) { return ci_cmp((const char *)a, (const char *)b); }
 
-static int collect(const char *dir, const char *sub, char (*rel)[KIT_FILE], int n, int max, int *subdirs)
+static int collect(const char *dir, const char *sub, KitPath *rel, int n, int max, int *subdirs)
 {
     char path[DSFL_PATH_MAX + KIT_FILE + 2];
     size_t dl = strlen(dir), sl = strlen(sub);
@@ -281,7 +281,7 @@ int kit_read(const char *dir, int autoScan, KitSound *out, int max)
     if (n >= 0 || !autoScan) return n < 0 ? 0 : n;
 
     enum { CAND = 96 };
-    char(*rel)[KIT_FILE] = malloc(CAND * KIT_FILE);
+    KitPath *rel = malloc(CAND * sizeof(KitPath));
     if (!rel) return 0;
     int subdirs = 0, c = collect(dir, "", rel, 0, CAND, &subdirs);
     int top = c;
@@ -295,7 +295,7 @@ int kit_read(const char *dir, int autoScan, KitSound *out, int max)
         if (d) closedir(d);
     }
     if (!top && c && !strcmp(strrchr(dir, '/') ? strrchr(dir, '/') + 1 : dir, "kits")) c = 0;
-    qsort(rel, (size_t)c, KIT_FILE, rel_cmp);
+    qsort(rel, (size_t)c, sizeof(KitPath), rel_cmp);
 
     uint8_t used[CAND] = { 0 };
     n = 0;
