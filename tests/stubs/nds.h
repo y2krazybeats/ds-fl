@@ -26,6 +26,8 @@ void irqSet(u32 irq, VoidFn handler);
 void irqEnable(u32 irq);
 void swiWaitForIRQ(void);
 void defaultExceptionHandler(void);
+void systemSleep(void);
+void disableSleep(void);
 void scanKeys(void);
 u32 keysDown(void);
 u32 keysHeld(void);
@@ -44,7 +46,8 @@ enum {
     KEY_L = 512,
     KEY_X = 1024,
     KEY_Y = 2048,
-    KEY_TOUCH = 4096
+    KEY_TOUCH = 4096,
+    KEY_LID = 8192
 };
 typedef struct {
     u16 rawx, rawy, px, py, z1, z2;

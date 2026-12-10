@@ -112,6 +112,7 @@ typedef struct {
     int fileScroll, fileConfirm;
     uint32_t fileTapAt;
     int plBrushAudio;
+    Clip plBrushCut;
     int brTarget;
     int brKits;
     int brKitsSet;

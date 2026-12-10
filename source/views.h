@@ -183,6 +183,7 @@ void rec_open(App *a);
 void rec_draw(App *a, Surf *s);
 void rec_input(App *a, Input *in);
 int rec_tick(App *a);
+void rec_sleep(App *a, int waking);
 void export_draw(App *a, Surf *s);
 void export_input(App *a, Input *in);
 void menu_draw(App *a, Surf *s);

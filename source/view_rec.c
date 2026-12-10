@@ -178,6 +178,23 @@ static void stop_take(App *a)
     app_status(a, "Drag the ends to trim, then Save");
 }
 
+void rec_sleep(App *a, int waking)
+{
+    if (!a->recOpen) return;
+    if (waking) {
+        if (s_state == R_IDLE) mic_on();
+        return;
+    }
+    if (s_state == R_REC && s_len >= MIC_RATE / 10) stop_take(a);
+    else if (s_state == R_COUNT || s_state == R_REC) {
+        audio_stop();
+        a->proj.metro = (uint8_t)s_wasMetro;
+        drop_take();
+        s_state = R_IDLE;
+    }
+    mic_off();
+}
+
 static void normalize(App *a)
 {
     if (s_t1 <= s_t0) return;

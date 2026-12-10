@@ -34,11 +34,20 @@ Changed:
 - Swing now goes from 0 to 75% and pushes the second 16th later than before at the same number.
 - L+X opens the export window instead of exporting straight away. Press A in it for the old quick mix.
 - The piano roll title shows the channel name in full.
+- Kits don't need a `kit.txt` any more. Drop a kit folder into `dsfl/kits/` as it came, subfolders and
+  all, and "Load kit into rack" picks the kick, clap, hat, snare, perc, 808 and open hat by name.
+  A `kit.txt` still works if you want to pick the sounds yourself.
 
 Fixed:
 
+- Closing the lid while a beat played could leave a harsh noise, or freeze Syrum on a 3DS. DS-FL now
+  stops the beat cleanly when the lid shuts, and it's ready to play again when you open it.
+- Picking up a clip you'd cut on the playlist and placing it somewhere else now places the cut piece,
+  not the whole pattern.
 - The scrollbar on the right of the piano roll can be dragged, or tapped to jump up and down the keys
   (thanks Peter0x44).
+- The README has a section for the white screen some DSi owners get at start, and a table of where
+  DS-FL runs.
 
 ## 1.0.0
 

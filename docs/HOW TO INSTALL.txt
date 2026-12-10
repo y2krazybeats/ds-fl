@@ -17,6 +17,11 @@ Install
   Won't start? In TWiLight Menu++ select DS-FL, press Y for its settings
   and set "Run in" to "DSi mode".
 
+  White screen on a DSi? Install Unlaunch: dsi.cfw.guide/installing-unlaunch.html
+  (back up your NAND first, and open the installer from TWiLight Menu++,
+  don't just copy it to the card). Until then, "Run in: DS mode" starts
+  DS-FL with less room for samples and no Syrum.
+
 3DS / 2DS
   You need custom firmware and TWiLight Menu++ (with nds-bootstrap)
   already on the SD card.
@@ -34,6 +39,9 @@ Drum kits
     tap Kits and pick one.
   - They're free to use in your own beats. Just don't resell them or
     reupload them as a kit.
+  - Your own kits: copy the kit folder into dsfl/kits as it came,
+    subfolders and all. "Load kit into rack" finds the kick, snare,
+    hats and 808 by their names.
 
 Your own sounds
   - Put WAV files in dsfl/samples on the SD card.

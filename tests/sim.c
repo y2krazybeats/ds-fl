@@ -262,6 +262,13 @@ void DC_FlushRange(const void *b, u32 s)
 }
 bool fatInitDefault(void) { return true; }
 void defaultExceptionHandler(void) {}
+static int s_sleeps;
+void systemSleep(void)
+{
+    s_sleeps++;
+    fprintf(stderr, "SLEEP %d at frame %ld\n", s_sleeps, (long)frame);
+}
+void disableSleep(void) {}
 void lcdMainOnBottom(void) {}
 void lcdMainOnTop(void) {}
 void videoSetMode(u32 m) { (void)m; }

@@ -380,6 +380,66 @@ static void scene_fz_lane(void)
     wait_f(20);
 }
 
+static void scene_lid(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    key(KEY_START);
+    wait_f(120);
+    snap("playing");
+    press(T, KEY_LID);
+    T += 4;
+    snap("lid_open_again");
+    wait_f(120);
+    snap("still_quiet");
+    key(KEY_START);
+    wait_f(150);
+    snap("playing_again");
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_kits(void)
+{
+    tp(DK(5));
+    wait_f(10);
+    snap("kits");
+    key(KEY_A);
+    wait_f(10);
+    snap("loose_pack");
+    tp(160, 17 + 10 * 14 + 7);
+    wait_f(30);
+    snap("loaded");
+    tp(DK(1));
+    wait_f(10);
+    snap("rack");
+    key(KEY_START);
+    wait_f(200);
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_cutcopy(void)
+{
+    tp(DK(0));
+    wait_f(10);
+    snap("playlist");
+    tp(113, 8);
+    tp(40 + 19 + 2, 37);
+    wait_f(10);
+    snap("cut");
+    tp(68, 8);
+    tp(40 + 19 + 9, 37);
+    wait_f(10);
+    snap("picked_up");
+    tp(40 + 19 * 4 + 9, 55);
+    wait_f(10);
+    snap("pasted");
+    tp(40 + 19 * 7 + 9, 73);
+    wait_f(10);
+    snap("pasted_again");
+}
+
 static void scene(const char *name)
 {
     T = O + 10;
@@ -393,6 +453,9 @@ static void scene(const char *name)
     else if (!strcmp(name, "fz_chop")) scene_fz_chop();
     else if (!strcmp(name, "fz_rec")) scene_fz_rec();
     else if (!strcmp(name, "fz_lane")) scene_fz_lane();
+    else if (!strcmp(name, "lid")) scene_lid();
+    else if (!strcmp(name, "kits")) scene_kits();
+    else if (!strcmp(name, "cutcopy")) scene_cutcopy();
     stopAt = T + 2;
     if (getenv("FUZZ")) {
         s_fz = strtoull(getenv("FUZZ"), NULL, 10) * 2654435761ULL + 7;

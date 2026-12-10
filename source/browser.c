@@ -4,6 +4,8 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <ctype.h>
+#include <strings.h>
+#include <stdlib.h>
 
 int browser_is_wav(const char *n)
 {
@@ -174,4 +176,148 @@ int browser_activate(Browser *b, char *outPath, int outLen)
     }
     snprintf(outPath, outLen, "%s/%s", b->dir, e->name);
     return 1;
+}
+
+static int kit_txt(const char *dir, KitSound *out, int max)
+{
+    char p[DSFL_PATH_MAX + 16], line[200];
+    snprintf(p, sizeof(p), "%s/kit.txt", dir);
+    FILE *f = fopen(p, "r");
+    if (!f) return -1;
+    int n = 0;
+    while (n < max && fgets(line, sizeof(line), f)) {
+        if (line[0] == '#' || !strchr(line, '|')) continue;
+        char fn[KIT_FILE] = "", nm[16] = "";
+        if (sscanf(line, "%111[^|]|%15[^|\r\n]", fn, nm) < 2) continue;
+        snprintf(out[n].file, KIT_FILE, "%s", fn);
+        snprintf(out[n].name, DSFL_NAME_MAX, "%s", nm);
+        n++;
+    }
+    fclose(f);
+    return n;
+}
+
+static int has_word(const char *s, const char *w)
+{
+    size_t l = strlen(w);
+    for (; *s; s++)
+        if (!strncasecmp(s, w, l)) return 1;
+    return 0;
+}
+
+enum { K_KICK, K_CLAP, K_HAT, K_SNARE, K_PERC, K_808, K_OPEN, K_OTHER };
+static const char *k_kitNames[K_OTHER] = { "Kick", "Clap", "Hat", "Snare", "Perc", "808", "OpenHat" };
+
+static int kit_kind(const char *rel)
+{
+    if (has_word(rel, "808") || has_word(rel, "bass")) return K_808;
+    if (has_word(rel, "kick") || has_word(rel, "kik")) return K_KICK;
+    if (has_word(rel, "snare") || has_word(rel, "snr")) return K_SNARE;
+    if (has_word(rel, "clap") || has_word(rel, "clp")) return K_CLAP;
+    if (has_word(rel, "open") || has_word(rel, "ohh") || has_word(rel, "oh_") || has_word(rel, "oh ")) return K_OPEN;
+    if (has_word(rel, "hat") || has_word(rel, "hh") || has_word(rel, "hihat")) return K_HAT;
+    if (has_word(rel, "perc") || has_word(rel, "rim") || has_word(rel, "shaker") || has_word(rel, "tom") || has_word(rel, "bell"))
+        return K_PERC;
+    return K_OTHER;
+}
+
+static void clean_name(const char *rel, char *out)
+{
+    const char *b = strrchr(rel, '/');
+    b = b ? b + 1 : rel;
+    while (*b && (isdigit((unsigned char)*b) || *b == ' ' || *b == '_' || *b == '-' || *b == '.')) b++;
+    if (!*b) b = rel;
+    int n = 0;
+    for (; *b && n < DSFL_NAME_MAX - 1; b++) {
+        if (*b == '.' && !strchr(b + 1, '.')) break;
+        out[n++] = *b == '_' ? ' ' : *b;
+    }
+    while (n > 0 && out[n - 1] == ' ') n--;
+    out[n] = 0;
+}
+
+static int rel_cmp(const void *a, const void *b) { return ci_cmp((const char *)a, (const char *)b); }
+
+static int collect(const char *dir, const char *sub, char (*rel)[KIT_FILE], int n, int max, int *subdirs)
+{
+    char path[DSFL_PATH_MAX + KIT_FILE + 2];
+    size_t dl = strlen(dir), sl = strlen(sub);
+    if (dl + sl + 2 > sizeof(path)) return n;
+    memcpy(path, dir, dl + 1);
+    if (sl) {
+        path[dl] = '/';
+        memcpy(path + dl + 1, sub, sl + 1);
+    }
+    DIR *d = opendir(path);
+    if (!d) return n;
+    struct dirent *de;
+    while ((de = readdir(d)) != NULL && n < max) {
+        const char *nm = de->d_name;
+        size_t nl = strlen(nm);
+        if (nm[0] == '.' || sl + nl + 2 > KIT_FILE) continue;
+        if (browser_is_wav(nm)) {
+            if (!sl && !strcasecmp(nm, "demo.wav")) continue;
+            char *r = rel[n++];
+            if (sl) {
+                memcpy(r, sub, sl);
+                r[sl] = '/';
+                memcpy(r + sl + 1, nm, nl + 1);
+            } else memcpy(r, nm, nl + 1);
+        } else if (!sl && subdirs && dl + nl + 2 <= sizeof(path)) {
+            struct stat st;
+            path[dl] = '/';
+            memcpy(path + dl + 1, nm, nl + 1);
+            if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) (*subdirs)++;
+            path[dl] = 0;
+        }
+    }
+    closedir(d);
+    return n;
+}
+
+int kit_read(const char *dir, int autoScan, KitSound *out, int max)
+{
+    int n = kit_txt(dir, out, max);
+    if (n >= 0 || !autoScan) return n < 0 ? 0 : n;
+
+    enum { CAND = 96 };
+    char(*rel)[KIT_FILE] = malloc(CAND * KIT_FILE);
+    if (!rel) return 0;
+    int subdirs = 0, c = collect(dir, "", rel, 0, CAND, &subdirs);
+    int top = c;
+    if (subdirs) {
+        DIR *d = opendir(dir);
+        struct dirent *de;
+        while (d && (de = readdir(d)) != NULL && c < CAND) {
+            if (de->d_name[0] == '.' || browser_is_wav(de->d_name)) continue;
+            c = collect(dir, de->d_name, rel, c, CAND, NULL);
+        }
+        if (d) closedir(d);
+    }
+    if (!top && c && !strcmp(strrchr(dir, '/') ? strrchr(dir, '/') + 1 : dir, "kits")) c = 0;
+    qsort(rel, (size_t)c, KIT_FILE, rel_cmp);
+
+    uint8_t used[CAND] = { 0 };
+    n = 0;
+    for (int k = 0; k < K_OTHER && n < max; k++)
+        for (int i = 0; i < c; i++)
+            if (!used[i] && kit_kind(rel[i]) == k) {
+                snprintf(out[n].file, KIT_FILE, "%s", rel[i]);
+                snprintf(out[n].name, DSFL_NAME_MAX, "%s", k_kitNames[k]);
+                used[i] = 1;
+                n++;
+                break;
+            }
+    static const char *k_short[K_OTHER] = { "Kick", "Clap", "Hat", "Snare", "Perc", "808", "OHat" };
+    int count[K_OTHER] = { 0 };
+    for (int i = 0; i < c && n < max; i++) {
+        if (used[i]) continue;
+        int k = kit_kind(rel[i]);
+        snprintf(out[n].file, KIT_FILE, "%s", rel[i]);
+        if (k == K_OTHER) clean_name(rel[i], out[n].name);
+        else snprintf(out[n].name, DSFL_NAME_MAX, "%s %d", k_short[k], 2 + count[k]++ % 8);
+        n++;
+    }
+    free(rel);
+    return n;
 }

@@ -45,14 +45,29 @@ static int audio_bars(App *a, int ch)
     return b < 1 ? 1 : b > 64 ? 64 : b;
 }
 
-static int brush_bars(App *a) { return a->plBrushAudio >= 0 ? audio_bars(a, a->plBrushAudio) : engine_pattern_bars(&a->proj, a->plBrush); }
+static const Clip *brush_cut(App *a)
+{
+    const Clip *c = &a->plBrushCut;
+    if (!c->used) return NULL;
+    int same = (c->flags & CLIP_AUDIO) ? a->plBrushAudio == c->pat : (a->plBrushAudio < 0 && a->plBrush == c->pat);
+    return same ? c : NULL;
+}
+
+static int brush_bars(App *a)
+{
+    const Clip *cut = brush_cut(a);
+    if (cut) return engine_clip_bars(&a->proj, cut);
+    return a->plBrushAudio >= 0 ? audio_bars(a, a->plBrushAudio) : engine_pattern_bars(&a->proj, a->plBrush);
+}
 
 static int place_brush(App *a, int t, int bar)
 {
     Project *p = &a->proj;
+    const Clip *cut = brush_cut(a);
     app_lock();
-    int ni = a->plBrushAudio >= 0 ? engine_clip_add_audio(p, t, bar, a->plBrushAudio, audio_bars(a, a->plBrushAudio))
-                                  : engine_clip_add(p, t, bar, a->plBrush);
+    int ni = cut                    ? engine_clip_place(p, cut, t, bar, -1)
+             : a->plBrushAudio >= 0 ? engine_clip_add_audio(p, t, bar, a->plBrushAudio, audio_bars(a, a->plBrushAudio))
+                                    : engine_clip_add(p, t, bar, a->plBrush);
     app_unlock();
     return ni;
 }
@@ -80,6 +95,8 @@ static void pl_duplicate(App *a, int ci)
 
 static void pick_up(App *a, const Clip *c)
 {
+    a->plBrushCut = *c;
+    a->plBrushCut.used = (c->off || c->len) ? 1 : 0;
     if (c->flags & CLIP_AUDIO) a->plBrushAudio = c->pat;
     else {
         a->plBrushAudio = -1;

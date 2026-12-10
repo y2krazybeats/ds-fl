@@ -792,6 +792,24 @@ void audio_init(Project *p, Transport *t)
     open_stream();
 }
 
+void audio_sleep(int waking)
+{
+    if (!waking) {
+        audio_stop();
+        audio_preview_stop();
+        mmStreamClose();
+        app_lock();
+        mixer_stop_all(&s_mix);
+        if (g_mixExt && g_mixExtOwner == &s_mix) g_mixExt->reset();
+        app_unlock();
+        return;
+    }
+    s_cpuAcc = s_cpuBudget = 0;
+    s_cpuSmooth = 0;
+    soundEnable();
+    open_stream();
+}
+
 int audio_is_fast(void) { return s_rate != RATE_DSI; }
 
 void audio_set_fast(int fast)

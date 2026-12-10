@@ -1,5 +1,6 @@
 #include "midi_import.h"
 #include "storage.h"
+#include "browser.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -135,22 +136,14 @@ static void read_track(const uint8_t *d, uint32_t j, uint32_t end, int tr, int *
 
 static int kit_file(const char *kit, int num, char *file, int len)
 {
-    char p[DSFL_PATH_MAX + 32], line[200];
-    snprintf(p, sizeof(p), "%s/kits/%s/kit.txt", storage_root(), kit);
-    FILE *f = fopen(p, "r");
-    if (!f) return 0;
-    int k = 0;
+    static KitSound ks[KIT_MAX];
+    char dir[DSFL_PATH_MAX + 32];
+    snprintf(dir, sizeof(dir), "%s/kits/%s", storage_root(), kit);
+    int n = kit_read(dir, 1, ks, KIT_MAX);
     file[0] = 0;
-    while (fgets(line, sizeof(line), f)) {
-        if (line[0] == '#' || !strchr(line, '|')) continue;
-        if (++k != num) continue;
-        char *bar = strchr(line, '|');
-        *bar = 0;
-        if ((int)strlen(line) < len) strcpy(file, line);
-        break;
-    }
-    fclose(f);
-    return file[0] != 0;
+    if (num < 1 || num > n || (int)strlen(ks[num - 1].file) >= len) return 0;
+    strcpy(file, ks[num - 1].file);
+    return 1;
 }
 
 static void first_kit(char *kit, int len)

@@ -26,7 +26,7 @@ space than you'd expect. Leave room for your own sounds too.
 2. Copy the `dsfl` folder to the top of your SD card, next to the `_nds` folder.
 3. Open TWiLight Menu++ and start `dsfl/DS-FL.nds`.
 
-If it won't start, highlight DS-FL in TWiLight Menu++, press Y and set "Run in" to DSi mode.
+Stuck on a white screen? See [If it won't start](#if-it-wont-start) below.
 
 Updating is the same thing: copy the new `dsfl` folder over the old one. Your songs, samples and kits
 don't get touched.
@@ -59,6 +59,38 @@ By hand:
 The CIA is a forwarder: it starts `dsfl/DS-FL.nds` through nds-bootstrap, so DS-FL can still read and
 write your SD card. Keep the `.nds` in `dsfl/`, or the icon won't find it. You can also just start
 `dsfl/DS-FL.nds` from TWiLight Menu++ like on a DSi.
+
+## If it won't start
+
+**White screen on a DSi or DSi XL.** This is almost always the way the DSi was hacked, not DS-FL itself.
+People who got it fixed did it by installing Unlaunch:
+
+1. Follow [Installing Unlaunch](https://dsi.cfw.guide/installing-unlaunch.html) on dsi.cfw.guide. Back
+   up your NAND first, like the guide says. Unlaunch changes the console's internal memory, so don't
+   skip that.
+2. Copying `unlaunch-installer.dsi` to the SD card isn't enough. You have to open it from TWiLight Menu++
+   and pick "Install unlaunch".
+3. Start `dsfl/DS-FL.nds` from TWiLight Menu++ again, in DSi mode (highlight it, press Y, "Run in").
+
+**Quick workaround:** highlight DS-FL, press Y and set "Run in" to DS mode. It starts, but you get less
+room for samples and no Syrum.
+
+**3DS / 2DS:** update TWiLight Menu++ and nds-bootstrap to the newest versions, and set DS-FL to run in
+DSi mode.
+
+**Still stuck?** [Open an issue](../../issues) with your console, how it was hacked (Unlaunch, Memory
+Pit, ...), your TWiLight Menu++ version and a photo of the screen.
+
+## Where it runs
+
+| Console or emulator | How well |
+|---|---|
+| DSi / DSi XL | Everything. TWiLight Menu++ in DSi mode. |
+| 3DS / 2DS / New 3DS | Everything, through TWiLight Menu++ or the HOME Menu icon (see above). |
+| DS / DS Lite | With a flashcart, in DS mode: less room for samples and no Syrum. |
+| melonDS | The best emulator for it. DSi mode needs your own DSi BIOS and NAND dumps; without them it runs in DS mode. |
+| DeSmuME | Starts in DS mode, so no Syrum, and it's slower than melonDS. |
+| DraStic and Android handhelds (Anbernic etc.) | DS mode at best, and not tested yet. Tell us how it goes in an issue. |
 
 ## What you can make beats with
 
@@ -157,7 +189,8 @@ Cancel button, and DS-FL checks the card has room before it starts. Automation i
 - Channel rack: up to 16 channels, 16 to 64 steps, rolls, a velocity graph, mute and solo, and a swing
   knob (0 to 75%). Hold a channel > Ignore swing keeps that one straight.
 - Piano roll: draw, move, resize and select notes. Slide notes for 808 glides. Copy and paste bars.
-- Playlist: pattern clips and audio clips, a loop region, play from any bar, and track mute.
+- Playlist: pattern clips and audio clips, a loop region, play from any bar, and track mute. Tap a
+  clip to pick it up and tap anywhere to paste it, cut pieces included.
 - Mixer: 8 inserts and a master, with 3-band EQ, tempo-synced delay, reverb and sidechain ducking.
   The master has a soft clipper.
 - Pads: 16 drum pads, chord pads with an arpeggiator, and an XY pad for filter and delay throws. You
@@ -221,16 +254,19 @@ Samples: put WAVs in `dsfl/samples/` or send them from the Wi-Fi page. DS-FL ope
 and float WAVs, mono or stereo, up to 48 kHz. If you want to save space, 16-bit mono at 22 to 32 kHz
 is plenty, and short sounds load fastest. MP3 and M4A files have to come in through the Wi-Fi page.
 
-Kits: make a folder at `dsfl/kits/<kit name>/` with your WAVs and a `kit.txt` that has one line per
-sound:
+Kits: drop a kit folder into `dsfl/kits/`, just as you downloaded it. Subfolders like `Kicks/` and
+`Snares/` are fine. "Load kit into rack" picks a kick, clap, hat, snare, perc, 808 and open hat by their
+file or folder names and puts them on matching channels.
+
+If you want to choose the sounds and their order yourself, add a `kit.txt` with one line per sound:
 
 ```
 01 Kick.wav|Kick|0
 02 808.wav|808|60
 ```
 
-That's the file, the channel name and the root key (0 for drums, 60 for an 808 tuned to C). "Load kit
-into rack" uses the first 8 lines. Add a `demo.wav` to the folder if you want the "Demo loop" button
+That's the file (it can be in a subfolder, like `Kicks/Kick 1.wav`), the channel name and the root key
+(0 for drums, 60 for an 808 tuned to C). "Load kit into rack" uses the first 8 lines. Add a `demo.wav` to the folder if you want the "Demo loop" button
 to play something.
 
 SoundFonts: drop an `.sf2` on the Wi-Fi page. Your browser converts it, and the DS lists it

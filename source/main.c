@@ -634,30 +634,14 @@ static int name_eq(const char *a, const char *b)
 
 int act_load_kit(App *a, const char *dir)
 {
-    enum { CORE = 8, MAXK = 32 };
-    char p[DSFL_PATH_MAX + 16], line[160];
-    char file[MAXK][64], name[MAXK][DSFL_NAME_MAX];
-    int n = 0;
-    snprintf(p, sizeof(p), "%s/kit.txt", dir);
-    FILE *f = fopen(p, "r");
-    if (!f) {
-        app_status(a, "Not a kit folder");
-        return 0;
-    }
-    while (n < MAXK && fgets(line, sizeof(line), f)) {
-        if (line[0] == '#' || !strchr(line, '|')) continue;
-        char fn[64] = "", nm[16] = "";
-        if (sscanf(line, "%63[^|]|%15[^|\r\n]", fn, nm) < 2) continue;
-        snprintf(file[n], sizeof(file[0]), "%s", fn);
-        snprintf(name[n], sizeof(name[0]), "%s", nm);
-        n++;
-    }
-    fclose(f);
+    enum { CORE = 8, MAXK = KIT_MAX };
+    static KitSound ks[KIT_MAX];
+    char p[DSFL_PATH_MAX + KIT_FILE + 2];
+    int n = kit_read(dir, 1, ks, MAXK);
     if (!n) {
-        app_status(a, "Empty kit");
+        app_status(a, "No WAVs in this folder");
         return 0;
     }
-
     uint8_t used[MAXK] = { 0 };
     int loaded = 0, added = 0, failed = 0;
     app_status(a, "Loading kit...");
@@ -667,8 +651,8 @@ int act_load_kit(App *a, const char *dir)
         Channel *c = &a->proj.ch[ch];
         if (c->type != CH_SAMPLER) continue;
         for (int k = 0; k < n; k++) {
-            if (used[k] || !name_eq(c->name, name[k])) continue;
-            snprintf(p, sizeof(p), "%s/%s", dir, file[k]);
+            if (used[k] || !name_eq(c->name, ks[k].name)) continue;
+            snprintf(p, sizeof(p), "%s/%s", dir, ks[k].file);
             char keep[DSFL_NAME_MAX];
             memcpy(keep, c->name, sizeof(keep));
             if (act_load_sample(a, ch, p)) {
@@ -684,15 +668,15 @@ int act_load_kit(App *a, const char *dir)
         if (a->proj.numChannels >= DSFL_CHANNELS) break;
         int ch = act_add_channel(a, CH_SAMPLER, KIT_NONE);
         if (ch < 0) break;
-        snprintf(p, sizeof(p), "%s/%s", dir, file[k]);
+        snprintf(p, sizeof(p), "%s/%s", dir, ks[k].file);
         if (!act_load_sample(a, ch, p)) {
             failed++;
             continue;
         }
         Channel *c = &a->proj.ch[ch];
-        snprintf(c->name, DSFL_NAME_MAX, "%s", name[k]);
+        snprintf(c->name, DSFL_NAME_MAX, "%s", ks[k].name);
         c->mixTrack = 1;
-        if (!strncmp(name[k], "808", 3) || !strncmp(name[k], "Hat", 3)) c->flags |= CH_FLAG_MONO;
+        if (!strncmp(ks[k].name, "808", 3) || !strncmp(ks[k].name, "Hat", 3)) c->flags |= CH_FLAG_MONO;
         used[k] = 1;
         added++;
     }
@@ -925,11 +909,25 @@ static void poll_audio(App *a, u32 frame)
     }
 }
 
+static void lid_sleep(App *a)
+{
+    int was = a->tr.playing;
+    rec_sleep(a, 0);
+    audio_sleep(0);
+    systemSleep();
+    audio_sleep(1);
+    rec_sleep(a, 1);
+    scanKeys();
+    app_status(a, was ? "Paused while the lid was shut" : "Welcome back");
+    ui_mark_all(a);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
     (void)argv;
     defaultExceptionHandler();
+    disableSleep();
     if (isDSiMode()) setCpuClock(true);
 
     App *a = &s_app;
@@ -1020,6 +1018,11 @@ int main(int argc, char **argv)
         frame++;
 
         scanKeys();
+        if (keysHeld() & KEY_LID) {
+            lid_sleep(a);
+            memset(&in, 0, sizeof(in));
+            continue;
+        }
         int wasTouching = in.touching;
         in.down = (int)keysDown();
         in.held = (int)keysHeld();

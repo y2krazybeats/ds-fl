@@ -31,4 +31,14 @@ void browser_move(Browser *b, int delta);
 int browser_is_wav(const char *name);
 void browser_add_recent(Browser *b, const char *path);
 
+#define KIT_MAX 32
+#define KIT_FILE 112
+
+typedef struct {
+    char file[KIT_FILE];
+    char name[DSFL_NAME_MAX];
+} KitSound;
+
+int kit_read(const char *dir, int autoScan, KitSound *out, int max);
+
 #endif

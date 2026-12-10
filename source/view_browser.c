@@ -16,14 +16,8 @@ enum { D_NONE, D_SCROLL, D_ROW };
 
 static void kit_scan(App *a)
 {
-    char p[DSFL_PATH_MAX + 16], line[160];
-    a->brKitN = 0;
-    snprintf(p, sizeof(p), "%s/kit.txt", a->br.dir);
-    FILE *f = fopen(p, "r");
-    if (!f) return;
-    while (fgets(line, sizeof(line), f))
-        if (line[0] != '#' && strchr(line, '|')) a->brKitN++;
-    fclose(f);
+    static KitSound ks[KIT_MAX];
+    a->brKitN = kit_read(a->br.dir, a->brKits, ks, KIT_MAX);
 }
 
 void browser_enter(App *a)

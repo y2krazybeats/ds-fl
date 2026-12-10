@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")/.."
 rm -rf /tmp/scenes && mkdir -p /tmp/scenes
 bad=0
-for sc in ${SCENES:-swing auto chop rec export cook}; do
+for sc in ${SCENES:-swing auto chop rec export cook lid kits cutcopy}; do
   bash tests/run_scene.sh "$sc" > /dev/null
   mkdir -p "/tmp/scenes/$sc"
   cp /tmp/sim/*.ppm /tmp/sim/log.txt "/tmp/scenes/$sc/" 2>/dev/null || true
