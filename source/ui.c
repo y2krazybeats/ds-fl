@@ -612,7 +612,8 @@ static void dd_item(App *a, int i, char *b, int n, const char **group, Col *chip
         if (i == CM_SWING && (a->proj.ch[a->ddCh].flags & CH_FLAG_NOSWING)) t = "Ignore swing: yes";
         snprintf(b, n, "%s", t);
     } else if (i >= s_pdN) {
-        static const char *k_pd[PD_EXTRAS] = { "+ New pattern", "Rename this pattern...", "x Clear this pattern" };
+        static const char *k_pd[PD_EXTRAS] = { "+ New pattern", "Duplicate this pattern", "Rename this pattern...",
+            "x Clear this pattern" };
         snprintf(b, n, "%s", k_pd[i - s_pdN]);
     } else {
         const Pattern *pt = &a->proj.pat[s_pdPat[i]];
@@ -743,6 +744,17 @@ static int dd_touch(App *a, Input *in)
                 else {
                     act_set_pattern(a, d);
                     app_status(a, "New pattern");
+                }
+            } else if (idx == s_pdN + PD_DUP) {
+                app_lock();
+                int d = engine_pattern_duplicate(&a->proj, a->proj.curPat);
+                app_unlock();
+                if (d == -1) app_status(a, "All 16 patterns are in use");
+                else if (d < 0) app_status(a, "No room for more notes");
+                else {
+                    act_set_pattern(a, d);
+                    a->undoStale = 1;
+                    app_status(a, "Pattern duplicated");
                 }
             } else if (idx == s_pdN + PD_CLEAR) {
                 app_lock();

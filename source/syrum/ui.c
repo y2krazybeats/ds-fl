@@ -1388,7 +1388,7 @@ static int key_at(int x, int y, int *vel)
 {
     int rx = x - COL_X, ry = y - KEYS_Y;
     if (rx < 0 || rx >= COL_W || ry < 0 || ry >= KEYS_H) return -1;
-    *vel = 50 + ry * 77 / (KEYS_H - 1);
+    *vel = 100 + ry * 27 / (KEYS_H - 1);
     if (ry < BKEY_H)
         for (int i = 0; i < NWHITE - 1; i++) {
             int note = white_note(i) + 1, bx = (i + 1) * WKEY_W - BKEY_W / 2;

@@ -132,6 +132,7 @@ typedef struct {
     int kbOpen, kbTarget, kbIdx, kbShift;
     char kbBuf[16];
     int setCountIn;
+    int setLoud;
     int ddCh;
     int chopSel;
     int chopHear;

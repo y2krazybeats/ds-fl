@@ -8,6 +8,7 @@
 
 static uint32_t s_from[DSFL_AUTO_LANES];
 static uint32_t s_touch[DSFL_AUTO_LANES];
+static uint32_t s_start[DSFL_AUTO_LANES];
 static uint8_t s_live;
 static int s_fullWarned;
 static uint32_t s_lastPos;
@@ -34,6 +35,19 @@ void autorec_lane_label(const Project *p, int lane, char *top, int tn, char *bot
     snprintf(bot, (size_t)bn, "%s", auto_param_name(l->param));
 }
 
+static void tidy_lane(App *a, int lane)
+{
+    AutoLane *l = &a->proj.lane[lane];
+    int lo = 0, hi = 127;
+    auto_range(l->param, &lo, &hi);
+    int tol = (hi - lo) / 50;
+    uint32_t end = a->tr.pos > s_start[lane] ? a->tr.pos : 0xFFFF;
+    app_lock();
+    auto_simplify(l, s_start[lane], end, tol < 1 ? 1 : tol);
+    app_unlock();
+    a->dirtyBot = 1;
+}
+
 void autorec_forget(void)
 {
     s_live = 0;
@@ -43,6 +57,9 @@ void autorec_forget(void)
 
 void autorec_toggle(App *a)
 {
+    if (a->autoRec)
+        for (int i = 0; i < DSFL_AUTO_LANES; i++)
+            if ((g_autoHold >> i) & 1) tidy_lane(a, i);
     a->autoRec = !a->autoRec;
     s_live = 0;
     s_fullWarned = 0;
@@ -62,7 +79,10 @@ void autorec_toggle(App *a)
 static void touched(App *a, int lane)
 {
     uint32_t pos = a->tr.pos;
-    if (!((s_live >> lane) & 1) || a->frameNo - s_touch[lane] > 20) s_from[lane] = pos ? pos - 1 : 0;
+    if (!((s_live >> lane) & 1) || a->frameNo - s_touch[lane] > 20) {
+        s_from[lane] = pos ? pos - 1 : 0;
+        s_start[lane] = s_from[lane];
+    }
     s_live |= (uint8_t)(1u << lane);
     s_touch[lane] = a->frameNo;
     g_autoHold |= (uint8_t)(1u << lane);
@@ -134,7 +154,10 @@ void autorec_tick(App *a)
     s_lastPos = a->tr.pos;
     uint8_t h = g_autoHold;
     for (int i = 0; i < DSFL_AUTO_LANES; i++)
-        if (((h >> i) & 1) && a->frameNo - s_touch[i] > 12) h = (uint8_t)(h & (0xFFu ^ (1u << i)));
+        if (((h >> i) & 1) && (a->frameNo - s_touch[i] > 12 || !a->autoRec)) {
+            h = (uint8_t)(h & (0xFFu ^ (1u << i)));
+            tidy_lane(a, i);
+        }
     g_autoHold = h;
 }
 

@@ -193,6 +193,7 @@ Cancel button, and DS-FL checks the card has room before it starts. Automation i
   clip to pick it up and tap anywhere to paste it, cut pieces included.
 - Mixer: 8 inserts and a master, with 3-band EQ, tempo-synced delay, reverb and sidechain ducking.
   The master has a soft clipper.
+- Settings > Speakers > Loud makes DS-FL louder on the speakers of a 2DS or 3DS (exports aren't affected).
 - Pads: 16 drum pads, chord pads with an arpeggiator, and an XY pad for filter and delay throws. You
   can record from the pads with a count-in.
 - Projects: as many songs as your card holds, autosave, undo and redo. File > New... starts you on a

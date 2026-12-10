@@ -371,6 +371,25 @@ void auto_thin(AutoLane *l, int target)
     }
 }
 
+void auto_simplify(AutoLane *l, uint32_t t0, uint32_t t1, int tol)
+{
+    for (;;) {
+        int best = -1;
+        int32_t be = tol;
+        for (int i = 1; i + 1 < l->n; i++) {
+            if (l->pt[i].t < t0 || l->pt[i].t > t1) continue;
+            int32_t e = lerp(&l->pt[i - 1], &l->pt[i + 1], l->pt[i].t) - l->pt[i].v;
+            if (e < 0) e = -e;
+            if (e <= be) {
+                be = e;
+                best = i;
+            }
+        }
+        if (best < 0) return;
+        auto_point_del(l, best);
+    }
+}
+
 uint32_t auto_span(const Project *p)
 {
     uint32_t end = 0;

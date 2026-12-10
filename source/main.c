@@ -738,8 +738,8 @@ void act_save_settings(App *a)
     snprintf(p, sizeof(p), "%s/settings.txt", storage_root());
     FILE *f = fopen(p, "w");
     if (f) {
-        fprintf(f, "fast=%d\nsynthvoices=%d\nmetro=%d\nautosave=%d\nknob=%d\ncountin=%d\nskin=%d\nvis=%d\nmine=", audio_is_fast(),
-                audio_synth_voices(), a->setMetro, a->setAutosave, a->setKnob, a->setCountIn, a->setSkin, a->setVis);
+        fprintf(f, "fast=%d\nsynthvoices=%d\nmetro=%d\nautosave=%d\nknob=%d\ncountin=%d\nloud=%d\nskin=%d\nvis=%d\nmine=", audio_is_fast(),
+                audio_synth_voices(), a->setMetro, a->setAutosave, a->setKnob, a->setCountIn, a->setLoud, a->setSkin, a->setVis);
         for (int r = 0; r < ROLE_COUNT; r++) fprintf(f, "%06lX%s", (unsigned long)skin_mine(r), r + 1 < ROLE_COUNT ? "," : "\n");
         fclose(f);
     }
@@ -828,6 +828,7 @@ void act_load_settings(App *a)
                 sscanf(line, "autosave=%d", &a->setAutosave);
                 sscanf(line, "knob=%d", &a->setKnob);
                 sscanf(line, "countin=%d", &a->setCountIn);
+                sscanf(line, "loud=%d", &a->setLoud);
                 sscanf(line, "skin=%d", &a->setSkin);
                 sscanf(line, "vis=%d", &a->setVis);
                 unsigned long m[ROLE_COUNT];
@@ -840,6 +841,7 @@ void act_load_settings(App *a)
         }
     }
     audio_set_metro_level(a->setMetro);
+    audio_set_loud(a->setLoud);
     skin_set(a->setSkin);
     audio_scope_enable(a->setVis != 0);
     if (storage_ok()) load_recent(a);

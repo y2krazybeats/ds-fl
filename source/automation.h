@@ -33,6 +33,7 @@ void auto_clear_between(AutoLane *l, uint32_t a, uint32_t b);
 int auto_point_move(AutoLane *l, int k, uint32_t t, int v);
 void auto_record(AutoLane *l, uint32_t from, uint32_t t, int v);
 void auto_thin(AutoLane *l, int target);
+void auto_simplify(AutoLane *l, uint32_t t0, uint32_t t1, int tol);
 uint32_t auto_span(const Project *p);
 
 uint32_t auto_apply(Project *p, uint32_t pos);

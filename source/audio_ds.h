@@ -13,6 +13,7 @@ void audio_play(void);
 void audio_play_ex(int countIn, int fromBar);
 void audio_stop(void);
 void audio_sleep(int waking);
+void audio_set_loud(int on);
 void audio_replace_project(const Project *src);
 void audio_update_clipper(void);
 

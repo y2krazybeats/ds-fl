@@ -193,6 +193,7 @@ void engine_init_pattern(Pattern *pt, int index);
 void engine_init_channel(Channel *c, int index);
 void engine_set_kit_defaults(Channel *c, int kit);
 void engine_rebuild_cache(Project *p);
+int engine_pattern_duplicate(Project *p, int src);
 void engine_clear_channel(Project *p, int pat, int ch);
 int engine_pattern_empty(const Project *p, int pat);
 void engine_pattern_clear(Project *p, int pat);

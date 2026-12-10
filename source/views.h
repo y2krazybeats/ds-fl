@@ -217,7 +217,7 @@ const char *chan_type_name(const Channel *c);
 void add_item(int i, char *b, int n, const char **hint, uint32_t *col);
 void rack_open_add(App *a);
 void rack_add_pick(App *a, int i);
-enum { PD_NEW = 0, PD_RENAME, PD_CLEAR, PD_EXTRAS };
+enum { PD_NEW = 0, PD_DUP, PD_RENAME, PD_CLEAR, PD_EXTRAS };
 enum { CM_PLUGIN = 0, CM_RENAME, CM_DUP, CM_BOUNCE, CM_CLEAR, CM_CHOP, CM_SWING, CM_DELETE, CM_COUNT };
 int act_is_bounced(App *a, int ch);
 

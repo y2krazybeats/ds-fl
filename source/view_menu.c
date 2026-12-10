@@ -274,18 +274,15 @@ static void opt_row(Surf *s, int y, const char *label, const char **opts, int n,
 void menu_settings_info(App *a, Surf *s)
 {
     char t[64];
-    int y = SET_Y0 + 6 * SET_DY + 3, v, f, m;
-    ui_panel(s, 4, y, 248, 44);
+    int y = SET_Y0 + 7 * SET_DY + 3, v, f, m;
+    ui_panel(s, 4, y, 248, 31);
     audio_cpu_split(&v, &f, &m);
-    snprintf(t, sizeof(t), "%s  |  ARM9 %s  |  audio %lu Hz", isDSiMode() ? "DSi mode" : "DS mode", isDSiMode() ? "133 MHz" : "67 MHz",
-            (unsigned long)audio_rate());
+    snprintf(t, sizeof(t), "%s %lu Hz  voices %d/%d  RAM %lu/%lu KB", isDSiMode() ? "DSi" : "DS", (unsigned long)audio_rate(),
+            audio_voices(), MIX_VOICES, (unsigned long)(audio_ram_used() / 1024), (unsigned long)(audio_ram_budget() / 1024));
     gfx_text_fit(s, F_SMALL, 8, y + 2, 240, t, C_TEXT);
     snprintf(t, sizeof(t), "CPU %d%%   notes %d%%  effects %d%%  master %d%%", a->cpu, v, f, m);
     gfx_text_fit(s, F_SMALL, 8, y + 15, 240, t, a->cpu > 70 ? C_REC : C_ACCENT);
-    snprintf(t, sizeof(t), "voices %d/%d   sample RAM %lu/%lu KB", audio_voices(), MIX_VOICES, (unsigned long)(audio_ram_used() / 1024),
-            (unsigned long)(audio_ram_budget() / 1024));
-    gfx_text_fit(s, F_SMALL, 8, y + 28, 240, t, C_TEXT);
-    ui_rows(s, y, y + 44);
+    ui_rows(s, y, y + 31);
 }
 
 static void draw_settings(App *a, Surf *s)
@@ -300,13 +297,15 @@ static void draw_settings(App *a, Surf *s)
     opt_row(s, SET_Y0 + 4 * SET_DY, "KNOB DRAG", knob, 3, a->setKnob);
     static const char *cin[2] = { "Off", "1 bar" };
     opt_row(s, SET_Y0 + 5 * SET_DY, "PAD COUNT-IN", cin, 2, a->setCountIn != 0);
+    static const char *spk[2] = { "Normal", "Loud" };
+    opt_row(s, SET_Y0 + 6 * SET_DY, "SPEAKERS", spk, 2, a->setLoud != 0);
     menu_settings_info(a, s);
 }
 
 static void touch_settings(App *a, int x, int y)
 {
     int row = (y - SET_Y0) / SET_DY, i = (x - 96) / 52;
-    if (y < SET_Y0 || row > 5 || x < 96 || i > 2) return;
+    if (y < SET_Y0 || row > 6 || x < 96 || i > 2) return;
     static const int nv[3] = { 4, 6, 8 };
     switch (row) {
     case 0:
@@ -331,6 +330,14 @@ static void touch_settings(App *a, int x, int y)
         if (i < 2) {
             a->setCountIn = i;
             act_save_settings(a);
+        }
+        break;
+    case 6:
+        if (i < 2) {
+            a->setLoud = i;
+            audio_set_loud(i);
+            act_save_settings(a);
+            app_status(a, i ? "Loud: +6 dB for the speakers (not exports)" : "Speakers: normal level");
         }
         break;
     }

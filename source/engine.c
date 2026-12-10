@@ -655,6 +655,32 @@ void engine_pattern_clear(Project *p, int pat)
     for (int c = 0; c < DSFL_CHANNELS; c++) engine_clear_channel(p, pat, c);
 }
 
+int engine_pattern_duplicate(Project *p, int src)
+{
+    if (src < 0 || src >= DSFL_PATTERNS) return -1;
+    int d = -1;
+    for (int k = 0; k < DSFL_PATTERNS && d < 0; k++)
+        if (k != src && engine_pattern_empty(p, k)) d = k;
+    if (d < 0) return -1;
+    int need = 0;
+    for (int i = 0; i < p->noteCount; i++) need += p->notes[i].pat == src;
+    if (p->noteCount + need > DSFL_MAX_NOTES) return -2;
+    char name[sizeof(p->pat[0].name)];
+    snprintf(name, sizeof(name), "%.8s 2", p->pat[src].name);
+    p->pat[d] = p->pat[src];
+    memcpy(p->pat[d].name, name, sizeof(name));
+    p->pat[d].color = (uint8_t)(d % 16);
+    int n = p->noteCount;
+    for (int i = 0; i < n; i++)
+        if (p->notes[i].pat == src) {
+            Note c = p->notes[i];
+            c.pat = (uint8_t)d;
+            engine_note_add(p, &c);
+        }
+    engine_rebuild_cache(p);
+    return d;
+}
+
 int engine_arp_ticks(int i)
 {
     static const int t[ARP_RATES] = { 96, 48, 24, 16, 12 };

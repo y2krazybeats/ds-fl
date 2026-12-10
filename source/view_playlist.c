@@ -169,6 +169,14 @@ static void lane_status(App *a, int lane, int v)
     app_status(a, m);
 }
 
+static int lerp_pt(const AutoPt *p0, const AutoPt *p1, uint32_t t)
+{
+    int32_t span = (int32_t)p1->t - (int32_t)p0->t;
+    if (span <= 0) return p1->v;
+    int32_t num = (int32_t)(p1->v - p0->v) * (int32_t)(t - p0->t);
+    return p0->v + (num >= 0 ? (num + span / 2) / span : -((-num + span / 2) / span));
+}
+
 static void draw_lane(App *a, Surf *s, int li)
 {
     Project *p = &a->proj;
@@ -192,11 +200,11 @@ static void draw_lane(App *a, Surf *s, int li)
         gfx_text(s, F_SMALL, HDR_W + 6, y0 + 12, "Draw here, or record with REC", C_TEXT_DIM);
         return;
     }
-    int prevY = -1;
+    int prevY = -1, k = 0;
     for (int x = HDR_W; x < GW; x++) {
-        int v;
         uint32_t t = (uint32_t)(a->plScroll * DSFL_TICKS_PER_BAR) + (uint32_t)((x - HDR_W) * DSFL_TICKS_PER_BAR / BAR_W);
-        auto_value_at(l, t, &v);
+        while (k < l->n && l->pt[k].t <= t) k++;
+        int v = k == 0 ? l->pt[0].v : k == l->n ? l->pt[l->n - 1].v : lerp_pt(&l->pt[k - 1], &l->pt[k], t);
         int y = val_y(l, y0, v);
         gfx_vline(s, x, y + 1, y0 + LANE_H - 3 - y, gfx_mix(C_LANE, HEXC(0x2B3338), 12));
         if (prevY >= 0) {
@@ -205,10 +213,14 @@ static void draw_lane(App *a, Surf *s, int li)
         } else gfx_pixel_blend(s, x, y, C_LANE, 16);
         prevY = y;
     }
+    if (!sel) return;
+    int lastX = -99;
     for (int i = 0; i < l->n; i++) {
         int x = tick_x(a, l->pt[i].t), y = val_y(l, y0, l->pt[i].v);
         if (x < HDR_W - 2 || x > GW + 2) continue;
-        int big = sel && i == a->plPt;
+        int big = i == a->plPt;
+        if (!big && x - lastX < 6) continue;
+        lastX = x;
         int r = big ? 2 : 1;
         int x0 = x - r < HDR_W ? HDR_W : x - r, x1 = x + r >= GW ? GW - 1 : x + r;
         gfx_fill(s, x0, y - r, x1 - x0 + 1, 2 * r + 1, big ? HEXC(0xFFFFFF) : HEXC(0xFFE0B8));
@@ -539,6 +551,17 @@ void pl_touch(App *a, Input *in)
                 }
             }
         }
+        if (a->drag == D_ADRAW && a->plLane >= 0 && a->plLane < lane_n(a)) {
+            AutoLane *l = &p->lane[a->plLane];
+            int lo = 0, hi = 127;
+            auto_range(l->param, &lo, &hi);
+            uint32_t t0 = (uint32_t)(a->dragB < a->dragA ? a->dragB : a->dragA), t1 = (uint32_t)(a->dragB < a->dragA ? a->dragA : a->dragB);
+            app_lock();
+            auto_simplify(l, t0, t1, (hi - lo) / 50 > 1 ? (hi - lo) / 50 : 1);
+            app_unlock();
+            a->plPt = -1;
+            ui_mark_all(a);
+        }
         if (a->drag == D_APT || a->drag == D_ADRAW) g_autoHold = 0;
         if (a->drag == D_CLIP && a->dragA >= 0 && a->plMoved) {
             Clip *c = &p->clips[a->dragA];
@@ -676,6 +699,7 @@ void pl_touch(App *a, Input *in)
                 app_unlock();
                 a->drag = D_ADRAW;
                 a->dragA = (int)tk;
+                a->dragB = (int)tk;
                 lane_status(a, li, v);
             }
             ui_mark_all(a);

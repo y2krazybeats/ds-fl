@@ -61,6 +61,7 @@ static void points(void)
     memset(&l, 0, sizeof(l));
     l.used = 1;
     l.param = P_CH_VOL;
+    l.used = 1;
     int v = -1;
     CHECK(!auto_value_at(&l, 10, &v));
     auto_point_put(&l, 100, 0);
@@ -89,6 +90,7 @@ static void points(void)
     memset(&l, 0, sizeof(l));
     l.used = 1;
     l.param = P_CH_VOL;
+    l.used = 1;
     for (uint32_t t = 0; t < 2000; t += 10) auto_point_put(&l, t, (int)(t * 127 / 2000));
     CHECK(l.n <= DSFL_AUTO_POINTS);
     auto_value_at(&l, 1000, &v);
@@ -98,6 +100,7 @@ static void points(void)
     memset(&l, 0, sizeof(l));
     l.used = 1;
     l.param = P_CH_VOL;
+    l.used = 1;
     for (uint32_t t = 0; t <= 960; t += 24) auto_point_put(&l, t, 20);
     uint32_t from = 200;
     for (uint32_t t = 210; t <= 600; t += 6) {
@@ -238,8 +241,34 @@ static void render(void)
     mixer_free(&M);
 }
 
+static void simplify(void)
+{
+    AutoLane l;
+    memset(&l, 0, sizeof(l));
+    l.param = P_CH_VOL;
+    l.used = 1;
+    for (uint32_t k = 0; k < 90; k++) auto_point_put(&l, k * 10, k < 45 ? (int)k * 2 : 180 - (int)k * 2);
+    int before = l.n;
+    auto_simplify(&l, 0, 0xFFFF, 2);
+    printf("  a recorded up-and-down sweep: %d points -> %d\n", before, l.n);
+    CHECK(l.n <= 5);
+    int v;
+    auto_value_at(&l, 440, &v);
+    CHECK(v >= 84 && v <= 92);
+    memset(&l, 0, sizeof(l));
+    l.param = P_CH_VOL;
+    l.used = 1;
+    for (uint32_t k = 0; k < 40; k++) auto_point_put(&l, k * 10, 50);
+    auto_point_put(&l, 1000, 100);
+    auto_simplify(&l, 0, 200, 2);
+    CHECK(l.pt[l.n - 1].t == 1000 && l.pt[l.n - 1].v == 100);
+    CHECK(l.n < 25);
+    printf("  points outside the stroke are left alone\n");
+}
+
 int main(void)
 {
+    simplify();
     lanes();
     points();
     apply();

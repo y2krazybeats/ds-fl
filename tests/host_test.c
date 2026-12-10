@@ -611,8 +611,27 @@ static void test_old_songs(void)
     }
 }
 
+static void test_duplicate(void)
+{
+    static Project p;
+    engine_default_project(&p);
+    p.pat[0].steps[1][3].on = 1;
+    Note n = { .start = 0, .len = 24, .key = 60, .vel = 100, .ch = 1, .pat = 0 };
+    engine_note_add(&p, &n);
+    int before = p.noteCount;
+    int d = engine_pattern_duplicate(&p, 0);
+    CHECK(d > 0);
+    CHECK(p.pat[d].steps[1][3].on == p.pat[0].steps[1][3].on);
+    CHECK(p.noteCount == before * 2);
+    CHECK(p.notesIn[d][1] == p.notesIn[0][1]);
+    CHECK(strcmp(p.pat[d].name, p.pat[0].name) != 0);
+    printf("  duplicated pattern %d into %d with %d notes\n", 0, d, p.notesIn[d][1]);
+}
+
 int main(void)
 {
+    printf("duplicate pattern\n");
+    test_duplicate();
     printf("sequencer\n");
     test_sequencer();
     printf("timing\n");

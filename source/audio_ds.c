@@ -88,6 +88,24 @@ void audio_scope(int16_t *out, int n)
     for (int i = 0; i < n; i++) out[i] = s_scope[(w - n + i) & (SCOPE_N - 1)];
 }
 
+static int s_loud;
+void audio_set_loud(int on) { s_loud = on; }
+
+static void loud(mm_addr dest, mm_word frames)
+{
+    enum { KNEE = 16384, ROOM = 32767 - KNEE };
+    int16_t *d = (int16_t *)dest;
+    for (uint32_t i = 0; i < frames * 2; i++) {
+        int32_t x = d[i] * 2, ax = x < 0 ? -x : x;
+        if (ax > KNEE) {
+            int32_t over = ax - KNEE;
+            ax = KNEE + over * ROOM / (over + ROOM);
+            x = x < 0 ? -ax : ax;
+        }
+        d[i] = (int16_t)x;
+    }
+}
+
 static mm_word stream_cb(mm_word length, mm_addr dest, mm_stream_formats format)
 {
     (void)format;
@@ -99,6 +117,7 @@ static mm_word stream_cb(mm_word length, mm_addr dest, mm_stream_formats format)
         for (uint32_t i = length - n; i < length; i++, w++) s_scope[w & (SCOPE_N - 1)] = (int16_t)((d[2 * i] + d[2 * i + 1]) >> 1);
         s_scopeW = w;
     }
+    if (s_loud) loud(dest, length);
     u16 dt = (u16)(timerTick(CPU_TIMER) - t0);
     uint32_t budget = (uint32_t)length * (BUS_CLOCK >> 10) / s_rate;
     if (dt > budget * 3 / 4) syrum_host_overload();
