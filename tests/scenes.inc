@@ -505,9 +505,8 @@ static void scene_c_themes(void)
         wait_f(6);
         key(KEY_B);
         wait_f(40);
-        char *n = malloc(24);
-        snprintf(n, 24, "theme%d_playing", i);
-        snap(n);
+        static const char *nm[5] = { "theme0_playing", "theme1_playing", "theme2_playing", "theme3_playing", "theme4_playing" };
+        snap(nm[i]);
     }
     open_menu_tab(1);
     tp(tx[0], 41);
