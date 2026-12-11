@@ -153,7 +153,6 @@ typedef struct {
     char popTitle[28];
     char popText[3][44];
     int chopOpen;
-    int recOpen;
     int expOpen;
     int syrReq;
 } App;

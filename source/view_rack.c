@@ -169,9 +169,6 @@ void rack_add_pick(App *a, int i)
         }
     } else if (i == nm + 3) {
         if (act_add_channel(a, CH_SYRUM, 0) >= 0) a->syrReq = 1;
-    } else if (i == nm + 4) {
-        rec_open(a);
-        return;
     } else if (!nb) {
         if (act_add_channel(a, CH_ROMPLER, 0) >= 0) {
             a->plugOpen = 1;
@@ -201,24 +198,24 @@ void rack_draw(App *a, Surf *s)
     Pattern *pt = cur_pat(a);
     char b[24];
     ui_titlebar(s, "", NULL);
-    gfx_round(s, 14, 1, 82, 13, C_BORDER);
-    gfx_grad(s, 15, 2, 80, 11, HEXC(0x56616A), HEXC(0x434C53));
+    gfx_round(s, 14, 1, 76, 13, C_BORDER);
+    gfx_grad(s, 15, 2, 74, 11, HEXC(0x56616A), HEXC(0x434C53));
     gfx_fill(s, 17, 4, 3, 7, PAT_COL(pt->color));
-    gfx_text_fit(s, F_SMALL, 23, 1, 60, pt->name, C_TEXT);
-    gfx_tri(s, 87, 6, 5, 3, 2, C_TEXT_DIM);
+    gfx_text_fit(s, F_SMALL, 23, 1, 54, pt->name, C_TEXT);
+    gfx_tri(s, 81, 6, 5, 3, 2, C_TEXT_DIM);
 
-    ui_button(s, 98, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 101, 8, 6, C_TEXT);
+    ui_button(s, 92, 1, 13, 13, NULL, 0);
+    gfx_hline(s, 95, 8, 6, C_TEXT);
     sprintf(b, "%d steps", pt->lenSteps);
-    gfx_text_c(s, F_SMALL, 111, 36, 2, b, C_TEXT);
-    ui_button(s, 147, 1, 13, 13, NULL, 0);
-    gfx_hline(s, 150, 8, 6, C_TEXT);
-    gfx_vline(s, 153, 5, 6, C_TEXT);
+    gfx_text_c(s, F_SMALL, 105, 44, 2, b, C_TEXT);
+    ui_button(s, 149, 1, 13, 13, NULL, 0);
+    gfx_hline(s, 152, 8, 6, C_TEXT);
+    gfx_vline(s, 155, 5, 6, C_TEXT);
     {
         int on = a->drag == D_SWING;
-        ui_button(s, 163, 1, 30, 13, NULL, on);
+        ui_button(s, 165, 1, 29, 13, NULL, on);
         sprintf(b, "%d%%", p->swing);
-        gfx_text_c(s, F_SMALL, 163, 30, 2, b, on ? HEXC(0xFFC27A) : p->swing ? C_ACCENT : C_TEXT_DIM);
+        gfx_text_c(s, F_SMALL, 165, 29, 2, b, on ? HEXC(0xFFC27A) : p->swing ? C_ACCENT : C_TEXT_DIM);
     }
     {
         Col lc = a->followLock ? HEXC(0xFFB04A) : C_TEXT_DIM;
@@ -230,12 +227,12 @@ void rack_draw(App *a, Surf *s)
         gfx_fill(s, 199, 7, 8, 5, lc);
     }
     if (pages(a) > 1) {
-        ui_button(s, 212, 1, 12, 13, NULL, 0);
-        gfx_tri(s, 216, 5, 4, 6, 1, C_TEXT);
+        ui_button(s, 211, 1, 12, 13, NULL, 0);
+        gfx_tri(s, 215, 5, 4, 6, 1, C_TEXT);
         sprintf(b, "%d/%d", a->rackPage + 1, pages(a));
-        gfx_text_c(s, F_SMALL, 224, 17, 2, b, C_ACCENT);
-        ui_button(s, 241, 1, 12, 13, NULL, 0);
-        gfx_tri(s, 245, 5, 4, 6, 0, C_TEXT);
+        gfx_text_c(s, F_SMALL, 223, 21, 2, b, C_ACCENT);
+        ui_button(s, 244, 1, 12, 13, NULL, 0);
+        gfx_tri(s, 248, 5, 4, 6, 0, C_TEXT);
     }
 
     int headCol = head_col(a);
@@ -638,10 +635,10 @@ void rack_touch(App *a, Input *in)
         a->fxEdit = 0;
         if (wasFx) ui_mark_all(a);
         if (y < TITLE_H) {
-            if (x >= 12 && x < 97) ui_dd_open(a, DD_PATTERN, 12, TITLE_H - 1, 140);
-            else if (x >= 97 && x < 112) set_len(a, pt->lenSteps - 16);
-            else if (x >= 146 && x < 161) set_len(a, pt->lenSteps + 16);
-            else if (x >= 161 && x < 195) {
+            if (x >= 12 && x < 91) ui_dd_open(a, DD_PATTERN, 12, TITLE_H - 1, 140);
+            else if (x >= 91 && x < 112) set_len(a, pt->lenSteps - 16);
+            else if (x >= 147 && x < 164) set_len(a, pt->lenSteps + 16);
+            else if (x >= 164 && x < 195) {
                 a->drag = D_SWING;
                 a->plMoved = 0;
                 a->dragB = p->swing;
@@ -653,7 +650,7 @@ void rack_touch(App *a, Input *in)
                 app_status(a, a->followLock ? "View locked: it stays on this page" : "View follows the playhead");
                 ui_mark_all(a);
             } else if (pages(a) > 1 && x >= 211) {
-                a->rackPage = (a->rackPage + (x < 232 ? pages(a) - 1 : 1)) % pages(a);
+                a->rackPage = (a->rackPage + (x < 233 ? pages(a) - 1 : 1)) % pages(a);
                 ui_mark_all(a);
             }
             return;
@@ -682,7 +679,7 @@ void rack_touch(App *a, Input *in)
             int same = wasFx && c == a->sel;
             act_select_channel(a, c);
             a->fxEdit = !same;
-            if (a->fxEdit) app_status(a, "D-pad: mixer track   tap elsewhere = done");
+            if (a->fxEdit) app_status(a, "D-pad picks the track. Tap off to finish");
             ui_mark_all(a);
         } else if (x < BTN_X + BTN_W) {
             a->drag = D_BTN;

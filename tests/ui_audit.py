@@ -36,7 +36,7 @@ def knob_row(im, name, cols, n, cy):
         on_centre(im, "%s label %d" % (name, i), c, cy + 12, cy + 22)
 
 im = load("01_rack")
-in_box(im, "toolbar PAT", 3, 4, 23, 17, 200); in_box(im, "toolbar SNG", 26, 4, 46, 17, 200)
+in_box(im, "toolbar PAT", 2, 4, 22, 17, 200); in_box(im, "toolbar SNG", 26, 4, 46, 17, 200)
 in_box(im, "toolbar tempo", 110, 4, 163, 17, 30)
 knob_row(im, "sampler top", 5, 5, TOP_KY)
 knob_row(load("03e2_synth_top"), "synth top", 7, 7, TOP_KY)

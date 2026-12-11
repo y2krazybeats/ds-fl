@@ -13,17 +13,17 @@ typedef struct {
     int view;
 } TStep;
 static const TStep k_steps[T_STEPS] = {
-    { "Let's make a beat! First the kick:", "tap the glowing steps on the Kick row.", VIEW_RACK },
+    { "First the kick:", "tap the glowing steps on the Kick row.", VIEW_RACK },
     { "Now the clap, on the 2 and the 4:", "tap the glowing Clap steps.", VIEW_RACK },
     { "Hi-hats: drag your stylus across", "the whole Hat row to fill it.", VIEW_RACK },
-    { "Make the hats roll! Hold R and", "tap a Hat step (try a few).", VIEW_RACK },
+    { "Now roll the hats: hold R and", "tap a Hat step (try a few).", VIEW_RACK },
     { "Press START to hear your beat.", "(START again stops it.)", -1 },
     { "Bass time: tap the 808 channel twice", "to open its piano roll.", -1 },
-    { "Draw 808 notes: tap the grid.", "Higher up = higher note. Draw 3 or more.", VIEW_PIANO },
-    { "Open the Pads (dock), tab XY, and", "drag around: filter the whole beat!", -1 },
-    { "Nice! Save it: press L + START.", "It goes in a slot in File.", -1 },
+    { "Draw 808 notes: tap the grid.", "Higher up plays higher. Draw 3 or more.", VIEW_PIANO },
+    { "Open the Pads (dock), tab XY, and", "drag around to filter the whole beat.", -1 },
+    { "Save it: press L + START.", "It goes in a slot in File.", -1 },
     { "Export it: L + X, then tap Mix.", "You get a WAV and a picture to share.", -1 },
-    { "You made a beat! Keep adding sounds,", "or import a MIDI file in File > New...", -1 },
+    { "That's a beat. Keep adding sounds,", "or import a MIDI file in File > New...", -1 },
 };
 
 static const int k_kickSteps[2] = { 0, 10 }, k_clapSteps[2] = { 4, 12 };
@@ -199,7 +199,7 @@ void tut_draw_top(App *a, Surf *s)
     gfx_text_fit(s, F_BODY, 42, y + 19, 206, st->l2, C_TEXT);
     char t[24];
     if (a->tutStep < T_DONE) snprintf(t, sizeof(t), "step %d / %d", a->tutStep + 1, T_DONE);
-    else snprintf(t, sizeof(t), "done!");
+    else snprintf(t, sizeof(t), "done");
     gfx_text(s, F_SMALL, 42, y + 33, t, C_ACCENT);
-    gfx_text_r(s, F_SMALL, 246, y + 33, "? = skip", HEXC(0x6E7A82));
+    gfx_text_r(s, F_SMALL, 246, y + 33, "? skips", HEXC(0x6E7A82));
 }

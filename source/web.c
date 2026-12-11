@@ -64,7 +64,7 @@ typedef struct {
 static int s_lfd = -1;
 static Conn s_c[MAXC];
 static WebHooks s_h;
-static char s_root[128], s_act[64] = "Ready when you are!";
+static char s_root[128], s_act[64] = "Waiting for your phone or laptop";
 static int s_sending = -1, s_receiving = -1;
 
 static uint32_t s_crcT[256];
@@ -870,7 +870,7 @@ int web_start(int port, const char *root, const WebHooks *h, char *err, int errL
     ioctl(fd, FIONBIO, (char *)&one);
     s_lfd = fd;
     s_sending = -1;
-    act("Ready when you are!");
+    act("Waiting for your phone or laptop");
     return 1;
 }
 

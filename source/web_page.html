@@ -156,7 +156,7 @@ function sendFiles(list){if(busy)return;var files=Array.prototype.slice.call(lis
     return c2.then(function(){got.sf2+=insts.length;});});}
   throw new Error(f.name+": the DS takes .mid, .wav, .mp3, .m4a, .sf2 and .dsfl");});});
  chain.then(function(){var w=[];if(got.mid)w.push("MIDI: File > New...");if(got.wav)w.push("samples: Browser > Samples");if(got.sf2)w.push("sounds: + Add > My SoundFonts");if(got.proj)w.push("projects: File");
-  bar("ubar",null);say("umsg","Sent! On the DS, "+w.join(", ")+(cut?" (long audio trimmed to "+MAXS+" s)":""),"ok");busy=false;})
+  bar("ubar",null);say("umsg","Sent. On the DS, "+w.join(", ")+(cut?" (long audio trimmed to "+MAXS+" s)":""),"ok");busy=false;})
  .catch(function(e){bar("ubar",null);say("umsg",(e&&e.message)||"Something went wrong","err");busy=false;});}
 var pick=document.getElementById("pick"),drop=document.getElementById("drop");
 pick.addEventListener("change",function(){sendFiles(pick.files);pick.value="";});

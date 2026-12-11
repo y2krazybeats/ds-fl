@@ -93,8 +93,14 @@ void ui_titlebar_to(Surf *s, const char *title, const char *sub, int right)
     if (sub && *sub && sw > 8) gfx_text_fit(s, F_SMALL, sx, 3, sw, sub, C_TEXT);
 }
 
+#ifdef DSFL_SIM
+extern void sim_obj_add(const Surf *s, int x, int y, int w, int h, const char *what);
+#endif
 void ui_button(Surf *s, int x, int y, int w, int h, const char *label, int active)
 {
+#ifdef DSFL_SIM
+    sim_obj_add(s, x, y, w, h, "(button)");
+#endif
     gfx_round(s, x, y, w, h, C_BORDER);
     gfx_grad(s, x + 1, y + 1, w - 2, h - 2, active ? HEXC(0x4E4434) : HEXC(0x56616A), active ? HEXC(0x3E3628) : HEXC(0x464F56));
     gfx_hline(s, x + 1, y + 1, w - 2, active ? HEXC(0x6A5C44) : HEXC(0x65707A));
@@ -320,9 +326,6 @@ void ui_scrollbar(Surf *s, int x, int y, int w, int h, int first, int visible, i
     gfx_round(s, x, ty, w, th, HEXC(0x66727A));
 }
 
-#ifdef DSFL_SIM
-extern void sim_obj_add(const Surf *s, int x, int y, int w, int h, const char *what);
-#endif
 void ui_wave(Surf *s, int x, int y, int w, int h, const int8_t *wave, Col c)
 {
 #ifdef DSFL_SIM
@@ -437,8 +440,8 @@ static void draw_toolbar(App *a, Surf *s)
     gfx_hline(s, 0, 0, GW, HEXC(0x5E6A72));
     gfx_hline(s, 0, TOOLBAR_H - 1, GW, C_BORDER);
 
-    ui_button(s, 2, 3, 22, 16, "PAT", !p->songMode);
-    ui_button(s, 25, 3, 22, 16, "SNG", p->songMode);
+    ui_button(s, 1, 3, 23, 16, "PAT", !p->songMode);
+    ui_button(s, 25, 3, 23, 16, "SNG", p->songMode);
 
     int playing = a->tr.playing;
     ui_button(s, 50, 3, 18, 16, NULL, playing);
@@ -526,7 +529,7 @@ static void pd_build(App *a)
 static int add_count(void)
 {
     int nb = audio_bank_count();
-    return 5 + (nb ? nb : 1);
+    return 4 + (nb ? nb : 1);
 }
 void add_item(int i, char *b, int n, const char **hint, uint32_t *col)
 {
@@ -553,12 +556,6 @@ void add_item(int i, char *b, int n, const char **hint, uint32_t *col)
         snprintf(b, n, "Syrum");
         *hint = "wavetable synth";
         *col = 0x4AA8F0;
-        return;
-    }
-    if (i == nm + 4) {
-        snprintf(b, n, "Mic recording");
-        *hint = "use the DS mic";
-        *col = 0xE0574F;
         return;
     }
     if (!nb) {
@@ -771,7 +768,7 @@ static int dd_touch(App *a, Input *in)
                 app_lock();
                 engine_pattern_clear(&a->proj, a->proj.curPat);
                 app_unlock();
-                app_status(a, "Pattern cleared  (L+B = undo)");
+                app_status(a, "Pattern cleared. L+B undoes it");
             } else if (idx < s_pdN) act_set_pattern(a, s_pdPat[idx]);
         }
         a->dd = 0;
@@ -782,7 +779,7 @@ static int dd_touch(App *a, Input *in)
 
 static int swapped(const App *a)
 {
-    return !a->fileOpen && !a->kbOpen && !a->chopOpen && !a->expOpen && !a->recOpen && !a->webOpen && !a->shareOpen &&
+    return !a->fileOpen && !a->kbOpen && !a->chopOpen && !a->expOpen && !a->webOpen && !a->shareOpen &&
            (a->tweak || (a->view == VIEW_RACK && a->plugOpen));
 }
 
@@ -866,7 +863,7 @@ static void tweak_touch(App *a, Input *in)
     if (in->tdown) {
         a->twParam = -1;
         if (in->ty < TOOLBAR_H) {
-            if (in->tx < 48) {
+            if (in->tx < 49) {
                 int was = a->tr.playing;
                 if (was) audio_stop();
                 a->proj.songMode ^= 1;
@@ -946,21 +943,15 @@ static void draw_share_bot(App *a, Surf *s)
 {
     gfx_fill(s, 0, 0, GW, DOCK_Y, C_WIN);
     gfx_grad(s, 0, 0, GW, TITLE_H - 1, C_TITLE_TOP, C_TITLE_BOT);
-    gfx_text(s, F_BODY, 8, 1, "Exported!", C_ACCENT);
+    gfx_text(s, F_BODY, 8, 1, "Exported", C_TEXT);
     ui_close(s, GW - 7, 8);
     gfx_text_fit(s, F_SMALL, 70, 3, 180, a->sharePath, C_TEXT);
-    gfx_text(s, F_SMALL, 8, 22, "Your WAV and its share card (top screen) are in", C_TEXT);
-    gfx_text(s, F_SMALL, 8, 33, "dsfl/exports on the SD card. To share them:", C_TEXT);
-    static const char *st[3] = { "Tap Wi-Fi below (or File > Wi-Fi).", "Open the address on your laptop or phone.",
-        "Post the .png with the .wav and tag your page." };
-    for (int i = 0; i < 3; i++) {
-        char n[2] = { (char)('1' + i), 0 };
-        gfx_disc(s, 16, 56 + i * 20, 6, C_ACCENT);
-        gfx_text_c(s, F_SMALL, 10, 12, 51 + i * 20, n, C_TEXT_DARK);
-        gfx_text_fit(s, F_SMALL, 28, 51 + i * 20, 224, st[i], C_TEXT);
-    }
+    gfx_text(s, F_SMALL, 8, 24, "The WAV is in dsfl/exports on the SD card, with", C_TEXT);
+    gfx_text(s, F_SMALL, 8, 36, "the picture on the top screen for posting.", C_TEXT);
+    gfx_text(s, F_SMALL, 8, 60, "To get them on your phone or laptop, tap Wi-Fi", C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 8, 72, "and open the address it shows.", C_TEXT_DIM);
     ui_button(s, 44, 128, 80, 16, "Wi-Fi", 0);
-    ui_button(s, 132, 128, 80, 16, "Nice!", 1);
+    ui_button(s, 132, 128, 80, 16, "Done", 1);
 }
 
 static void draw_panel(App *a, Surf *s)
@@ -1112,14 +1103,6 @@ int ui_draw(App *a)
             s_ovValid[0] = 0;
             ui_rows(&g_bot, 0, GH);
         }
-    } else if (a->recOpen) {
-        if (a->dirtyBot) {
-            out |= 1;
-            rec_draw(a, &g_bot);
-            draw_dock(a, &g_bot);
-            s_ovValid[0] = 0;
-            ui_rows(&g_bot, 0, GH);
-        }
     } else if (a->chopOpen) {
         if (a->dirtyBot) {
             out |= 1;
@@ -1261,9 +1244,8 @@ void ui_input(App *a, Input *in)
         kb_input(a, in);
         return;
     }
-    if ((a->expOpen || a->recOpen || a->chopOpen) && in->tdown && in->ty >= DOCK_Y && dock_hit(in->tx) == -2) {
-        int pg = a->expOpen ? HP_EXPORT : a->recOpen ? HP_REC : HP_CHOP;
-        if (a->recOpen) rec_input(a, &(Input){ .down = KEY_B });
+    if ((a->expOpen || a->chopOpen) && in->tdown && in->ty >= DOCK_Y && dock_hit(in->tx) == -2) {
+        int pg = a->expOpen ? HP_EXPORT : HP_CHOP;
         a->expOpen = a->chopOpen = 0;
         a->helpPage = pg;
         a->helpMore = 0;
@@ -1272,10 +1254,6 @@ void ui_input(App *a, Input *in)
     }
     if (a->expOpen) {
         export_input(a, in);
-        return;
-    }
-    if (a->recOpen) {
-        rec_input(a, in);
         return;
     }
     if (a->chopOpen) {

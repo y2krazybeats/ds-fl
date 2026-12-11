@@ -148,7 +148,7 @@ static const char k_page_b[] =
     "takes .mid, .wav, .mp3, .m4a, .sf2 and .dsfl\");});});\n chain.then(function(){var w=[];if(got.mid"
     ")w.push(\"MIDI: File > New...\");if(got.wav)w.push(\"samples: Browser > Samples\");if(got.sf2)w.push"
     "(\"sounds: + Add > My SoundFonts\");if(got.proj)w.push(\"projects: File\");\n  bar(\"ubar\",null);say(\""
-    "umsg\",\"Sent! On the DS, \"+w.join(\", \")+(cut?\" (long audio trimmed to \"+MAXS+\" s)\":\"\"),\"ok\");busy"
+    "umsg\",\"Sent. On the DS, \"+w.join(\", \")+(cut?\" (long audio trimmed to \"+MAXS+\" s)\":\"\"),\"ok\");busy"
     "=false;})\n .catch(function(e){bar(\"ubar\",null);say(\"umsg\",(e&&e.message)||\"Something went wrong\""
     ",\"err\");busy=false;});}\nvar pick=document.getElementById(\"pick\"),drop=document.getElementById(\"d"
     "rop\");\npick.addEventListener(\"change\",function(){sendFiles(pick.files);pick.value=\"\";});\ndocumen"

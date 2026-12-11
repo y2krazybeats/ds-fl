@@ -562,13 +562,13 @@ void pl_touch(App *a, Input *in)
                         a->plLane = -1;
                         a->plPt = -1;
                         clamp_rows(a);
-                        app_status(a, "Lane deleted  (L+B = undo)");
+                        app_status(a, "Lane deleted. L+B undoes it");
                     } else {
                         a->plLane = li;
                         a->plPt = -1;
                         char t[16], b[12], m[72];
                         autorec_lane_label(p, li, t, sizeof(t), b, sizeof(b));
-                        snprintf(m, sizeof(m), "%s %s: draw, drag points, Y = delete", t, b);
+                        snprintf(m, sizeof(m), "%s %s: draw or drag points. Y deletes", t, b);
                         app_status(a, m);
                     }
                 }

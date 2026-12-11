@@ -470,7 +470,7 @@ static void box_pick(App *a, int add)
         set_mark(a, i, 1);
     }
     char m[40];
-    snprintf(m, sizeof(m), a->prMarks ? "%d notes picked: drag, D-pad, B = delete" : "Nothing picked", a->prMarks);
+    snprintf(m, sizeof(m), a->prMarks ? "%d picked: drag them, or B deletes" : "Nothing picked", a->prMarks);
     app_status(a, m);
 }
 

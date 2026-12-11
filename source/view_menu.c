@@ -281,7 +281,7 @@ void menu_settings_info(App *a, Surf *s)
             audio_voices(), MIX_VOICES, (unsigned long)(audio_ram_used() / 1024), (unsigned long)(audio_ram_budget() / 1024));
     gfx_text_fit(s, F_SMALL, 8, y + 2, 240, t, C_TEXT);
     snprintf(t, sizeof(t), "CPU %d%%   notes %d%%  effects %d%%  master %d%%", a->cpu, v, f, m);
-    gfx_text_fit(s, F_SMALL, 8, y + 15, 240, t, a->cpu > 70 ? C_REC : C_ACCENT);
+    gfx_text_fit(s, F_SMALL, 8, y + 15, 240, t, a->cpu > 70 ? C_REC : C_TEXT_DIM);
     ui_rows(s, y, y + 31);
 }
 
@@ -290,15 +290,15 @@ static void draw_settings(App *a, Surf *s)
     static const char *aud[2] = { "32 kHz", "Fast" }, *notes[3] = { "4", "6", "8" }, *met[3] = { "Soft", "Mid", "Loud" };
     static const char *aut[2] = { "Off", "3 min" }, *knob[3] = { "Slow", "Normal", "Fast" };
     int nv = audio_synth_voices();
-    opt_row(s, SET_Y0, "AUDIO", aud, 2, audio_is_fast());
-    opt_row(s, SET_Y0 + SET_DY, "NOTES / INSTR.", notes, 3, nv <= 4 ? 0 : nv <= 6 ? 1 : 2);
-    opt_row(s, SET_Y0 + 2 * SET_DY, "METRONOME", met, 3, a->setMetro);
-    opt_row(s, SET_Y0 + 3 * SET_DY, "AUTOSAVE", aut, 2, a->setAutosave);
-    opt_row(s, SET_Y0 + 4 * SET_DY, "KNOB DRAG", knob, 3, a->setKnob);
+    opt_row(s, SET_Y0, "Audio", aud, 2, audio_is_fast());
+    opt_row(s, SET_Y0 + SET_DY, "Synth voices", notes, 3, nv <= 4 ? 0 : nv <= 6 ? 1 : 2);
+    opt_row(s, SET_Y0 + 2 * SET_DY, "Metronome", met, 3, a->setMetro);
+    opt_row(s, SET_Y0 + 3 * SET_DY, "Autosave", aut, 2, a->setAutosave);
+    opt_row(s, SET_Y0 + 4 * SET_DY, "Knob drag", knob, 3, a->setKnob);
     static const char *cin[2] = { "Off", "1 bar" };
-    opt_row(s, SET_Y0 + 5 * SET_DY, "PAD COUNT-IN", cin, 2, a->setCountIn != 0);
+    opt_row(s, SET_Y0 + 5 * SET_DY, "Pad count-in", cin, 2, a->setCountIn != 0);
     static const char *spk[2] = { "Normal", "Loud" };
-    opt_row(s, SET_Y0 + 6 * SET_DY, "SPEAKERS", spk, 2, a->setLoud != 0);
+    opt_row(s, SET_Y0 + 6 * SET_DY, "Speakers", spk, 2, a->setLoud != 0);
     menu_settings_info(a, s);
 }
 

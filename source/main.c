@@ -171,7 +171,7 @@ static void act_bounce(App *a, int ch)
     app_unlock();
     audio_setup_channel(ch, err, sizeof(err));
     char m[64];
-    snprintf(m, sizeof(m), "Rendered %d pattern%s to audio (L+B = undo)", np, np > 1 ? "s" : "");
+    snprintf(m, sizeof(m), "Rendered %d pattern%s. L+B undoes it", np, np > 1 ? "s" : "");
     app_status(a, m);
     ui_mark_all(a);
 }
@@ -285,7 +285,7 @@ void act_channel_menu(App *a, int ch, int cmd)
             if (p->notes[i].ch == ch) engine_note_remove(p, i);
         engine_rebuild_cache(p);
         app_unlock();
-        app_status(a, "Steps + notes cleared  (L+B = undo)");
+        app_status(a, "Steps and notes cleared. L+B undoes it");
         break;
     case CM_DELETE:
         if (p->numChannels <= 1) {
@@ -305,7 +305,7 @@ void act_channel_menu(App *a, int ch, int cmd)
         a->plBrushCut.used = 0;
         a->plugOpen = 0;
         a->tweak = 0;
-        app_status(a, "Channel deleted  (L+B = undo)");
+        app_status(a, "Channel deleted. L+B undoes it");
         break;
     }
     ui_mark_all(a);
@@ -738,7 +738,7 @@ void act_new_tutorial(App *a)
     a->rackScroll = 0;
     a->rackPage = 0;
     a->sel = 0;
-    act_project_changed(a, "Tutorial: let's make a beat");
+    act_project_changed(a, "Tutorial: make a beat");
 }
 
 static void do_save(App *a)
@@ -931,11 +931,9 @@ static void poll_audio(App *a, u32 frame)
 static void lid_sleep(App *a)
 {
     int was = a->tr.playing;
-    rec_sleep(a, 0);
     audio_sleep(0);
     systemSleep();
     audio_sleep(1);
-    rec_sleep(a, 1);
     scanKeys();
     app_status(a, was ? "Paused while the lid was shut" : "Welcome back");
     ui_mark_all(a);
@@ -1026,7 +1024,7 @@ int main(int argc, char **argv)
     if (splGo == 0) act_open_menu(a, 2);
     if (msg[0]) app_status(a, msg);
     else if (!storage_ok()) app_status(a, "No SD access: using the built-in kit");
-    else app_status(a, "Welcome to DS-FL. START = play");
+    else app_status(a, "Welcome to DS-FL. Press START to play");
     keysSetRepeat(18, 4);
     ui_mark_all(a);
 
@@ -1158,7 +1156,6 @@ int main(int argc, char **argv)
 
         tut_tick(a);
         autorec_tick(a);
-        rec_tick(a);
         poll_audio(a, frame);
         history_autosave_tick(a, in.touching);
         if (a->statusTimer > 0 && --a->statusTimer == 0) a->dirtyBar = 1;

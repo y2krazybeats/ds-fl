@@ -7,9 +7,9 @@
 #include "ui.h"
 
 #define BTN_Y 152
-#define LEG_Y 107
-static const char *k_title[HELP_PAGES] = { "Buttons", "Channel rack", "Piano roll", "Playlist", "Pads", "Mixer", "Sounds + browser",
-    "Share your beat", "Automation", "Chop", "Mic recording", "Export", "About" };
+#define LEG_Y 103
+static const char *k_title[HELP_PAGES] = { "Buttons", "Channel rack", "Piano roll", "Playlist", "Pads", "Mixer", "Sounds", "Sharing",
+    "Automation", "Chop", "Export", "About" };
 
 int help_page_for_view(int view)
 {
@@ -24,8 +24,25 @@ int help_page_for_view(int view)
     }
 }
 
+#ifdef DSFL_SIM
+extern void sim_obj_add(const Surf *s, int x, int y, int w, int h, const char *what);
+#endif
+
+/* A small labelled box in the help pictures. Tall enough for the text. */
+static void tab(Surf *s, int x, int y, int w, const char *t, Col bg, Col fg)
+{
+#ifdef DSFL_SIM
+    sim_obj_add(s, x, y, w, 12, "(button)");
+#endif
+    gfx_round(s, x, y, w, 12, bg);
+    gfx_text_c(s, F_SMALL, x, w, y, t, fg);
+}
+
 static void dot(Surf *s, int n, int x, int y)
 {
+#ifdef DSFL_SIM
+    sim_obj_add(s, x - 5, y - 5, 11, 11, "(badge)");
+#endif
     char t[12];
     snprintf(t, sizeof(t), "%d", n);
     gfx_disc(s, x, y, 5, C_ACCENT);
@@ -34,19 +51,22 @@ static void dot(Surf *s, int n, int x, int y)
 
 static void legend(Surf *s, const char *const *lines, int n)
 {
-    for (int i = 0; i < n; i++) {
-        int y = LEG_Y + i * 11;
-        dot(s, i + 1, 9, y + 5);
-        gfx_text_fit(s, F_SMALL, 18, y, 234, lines[i], C_TEXT);
+    for (int i = 0, num = 0; i < n; i++) {
+        int y = LEG_Y + i * 12, cont = lines[i][0] == ' ';
+        if (!cont) dot(s, ++num, 9, y + 5);
+        gfx_text_fit(s, F_SMALL, 18, y, 234, cont ? lines[i] + 3 : lines[i], cont ? C_TEXT_DIM : C_TEXT);
     }
 }
 
-static void frame(Surf *s, int x, int y, int w, int h)
+static void frame_bar(Surf *s, int x, int y, int w, int h, int bar)
 {
     gfx_round(s, x - 1, y - 1, w + 2, h + 2, C_BORDER);
     gfx_fill(s, x, y, w, h, HEXC(0x2E363B));
-    gfx_fill(s, x, y, w, 8, C_TITLE_BOT);
+    gfx_fill(s, x, y, w, bar, C_TITLE_BOT);
 }
+static void frame(Surf *s, int x, int y, int w, int h) { frame_bar(s, x, y, w, h, 8); }
+/* A picture whose title bar holds tabs (12 px tall). */
+static void frame_tabs(Surf *s, int x, int y, int w, int h) { frame_bar(s, x, y, w, h, 14); }
 
 static void key_cap(Surf *s, int cx, int cy, const char *t, int lit)
 {
@@ -78,24 +98,24 @@ static void pg_buttons(App *a, Surf *s)
     gfx_text_c(s, F_SMALL, 138, 24, 90, "STA", C_TEXT_DIM);
 
     if (!L && !R) {
-        static const char *lt[] = { "D-pad:", "move,", "turn knobs", "", "Hold L / R:", "combos" };
+        static const char *lt[] = { "D-pad:", "move and", "turn knobs", "", "", "" };
         for (int i = 0; i < 6; i++) gfx_text(s, F_SMALL, 4, 34 + i * 10, lt[i], i < 3 ? C_TEXT : C_ACCENT);
         static const char *rt[] = { "X  next knob", "Y + < >  pattern", "A  place / load", "B  delete / back", "START  play",
             "SELECT  pat / song" };
         for (int i = 0; i < 6; i++) gfx_text_fit(s, F_SMALL, 168, 30 + i * 11, 88, rt[i], C_TEXT);
     } else {
-        static const char *lc[] = { "L+START  save", "L+SELECT menu", "L+X  export", "L+B  undo", "L+R  next screen",
-            "L+tap  delete / solo" };
-        static const char *rc[] = { "R+B  redo", "R+SELECT  metronome", "R+START  visualizer", "R+tap step: roll", "R+tap note: slide",
-            "R+drag ruler: loop" };
+        static const char *lc[] = { "L+START  save", "L+SELECT  menu", "L+X  export", "L+B  undo", "L+R  next screen",
+            "L+tap  delete / solo", "L+Y  copy notes", NULL };
+        static const char *rc[] = { "R+B  redo", "R+SELECT  metronome", "R+START  visualizer", "R+START in Syrum: REC", "R+tap step  roll",
+            "R+tap note  slide", "R+drag ruler  loop", "R+Y  paste notes" };
         const char *const *c = L ? lc : rc;
         gfx_fill(s, 0, 104, GW, 46, C_WIN);
-        for (int i = 0; i < 6; i++) gfx_text_fit(s, F_SMALL, 8 + (i / 3) * 124, 108 + (i % 3) * 13, 120, c[i], C_ACCENT);
+        for (int i = 0; i < 8 && c[i]; i++) gfx_text_fit(s, F_SMALL, 8 + (i / 4) * 124, 105 + (i % 4) * 11, 120, c[i], C_TEXT);
         return;
     }
-    gfx_text_c(s, F_SMALL, 0, GW, 110, "Tap the fruit (top-left of a window) for this menu.", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, GW, 110, "Hold L or R to see what they do with other buttons.", C_TEXT_DIM);
     gfx_text_c(s, F_SMALL, 0, GW, 122, "The ? in the dock opens help for the screen you're on.", C_TEXT_DIM);
-    gfx_text_c(s, F_SMALL, 0, GW, 134, "L+R switches screens.  Dock: the 6 screens.", C_TEXT_DIM);
+    gfx_text_c(s, F_SMALL, 0, GW, 134, "The fruit at the top left opens this menu.", C_TEXT_DIM);
 }
 
 static void pg_rack(Surf *s)
@@ -112,38 +132,32 @@ static void pg_rack(Surf *s)
         for (int k = 0; k < 8; k++)
             gfx_fill(s, 110 + k * 12, y + 1, 10, 9, pat[r][k] == 'x' ? C_STEP_ON : ((k / 4) & 1 ? C_STEP_B : C_STEP_A));
     }
-    gfx_round(s, 66, 92, 40, 8, C_BTN_TOP);
-    gfx_text_c(s, F_SMALL, 66, 40, 89, "+ Add", C_TEXT);
+    tab(s, 66, 90, 40, "+ Add", C_BTN_TOP, C_TEXT);
     dot(s, 1, 210, 36);
     dot(s, 2, 86, 22);
     dot(s, 3, 40, 52);
     dot(s, 4, 112, 96);
-    static const char *l[4] = { "Tap / drag steps.  Hold a step: roll, velocity, pitch",
-        "Tap a channel: select.  Again: piano roll.  Hold: menu", "Light = mute (L+tap: solo)",
-        "+ Add (or tap the free space): pick an instrument" };
+    static const char *l[4] = { "Tap or drag across steps to turn them on", "Tap a channel to pick it. Tap it again for its notes",
+        "The light mutes a channel. L+tap it to solo", "+ Add puts a new instrument in the rack" };
     legend(s, l, 4);
 }
 
 static void pg_piano(Surf *s)
 {
-    frame(s, 34, 20, 188, 82);
+    frame_tabs(s, 34, 20, 188, 82);
     static const char *tl[4] = { "Draw", "Slide", "Sel", "Del" };
-    for (int i = 0; i < 4; i++) {
-        gfx_round(s, 118 + i * 25, 21, 23, 7, i == 2 ? C_ACCENT_DIM : C_BTN_BOT);
-        gfx_text_c(s, F_SMALL, 118 + i * 25, 23, 18, tl[i], C_TEXT);
-    }
-    for (int k = 0; k < 9; k++) gfx_fill(s, 35, 30 + k * 8, 14, 7, (k % 3 == 1) ? KEYC(C_KEY_BLACK) : KEYC(C_KEY_WHITE));
-    for (int x = 52; x < 220; x += 21) gfx_vline(s, x, 30, 70, C_PR_BEAT);
-    static const int n[6][3] = { { 52, 46, 40 }, { 94, 38, 20 }, { 115, 54, 20 }, { 136, 46, 20 }, { 178, 62, 30 }, { 160, 78, 18 } };
+    for (int i = 0; i < 4; i++) tab(s, 112 + i * 27, 21, 25, tl[i], i == 2 ? C_ACCENT_DIM : C_BTN_BOT, C_TEXT);
+    for (int k = 0; k < 8; k++) gfx_fill(s, 35, 35 + k * 8, 14, 7, (k % 3 == 1) ? KEYC(C_KEY_BLACK) : KEYC(C_KEY_WHITE));
+    for (int x = 52; x < 220; x += 21) gfx_vline(s, x, 35, 66, C_PR_BEAT);
+    static const int n[6][3] = { { 52, 50, 40 }, { 94, 42, 20 }, { 115, 58, 20 }, { 136, 50, 20 }, { 178, 66, 30 }, { 160, 82, 18 } };
     for (int i = 0; i < 6; i++) gfx_round(s, n[i][0], n[i][1], n[i][2], 6, (i >= 1 && i <= 3) ? C_NOTE_SEL : C_NOTE);
-    gfx_round_rect(s, 90, 34, 70, 30, C_TEXT);
-    dot(s, 1, 200, 52);
-    dot(s, 2, 110, 24);
-    dot(s, 3, 90, 30);
-    dot(s, 4, 28, 60);
-    static const char *l[4] = { "Tap the grid: note.  Drag it: move.  Drag its end: length",
-        "Short note? Grab just past its end.  L+tap / Del: erase", "Sel: box notes, then drag them all.  B deletes them",
-        "Keys: tap to hear, drag to scroll (R+Up/Down: octave)" };
+    gfx_round_rect(s, 90, 38, 70, 30, C_TEXT);
+    dot(s, 1, 72, 44);
+    dot(s, 2, 214, 69);
+    dot(s, 3, 90, 38);
+    dot(s, 4, 28, 64);
+    static const char *l[4] = { "Tap the grid to add a note. Drag a note to move it", "Drag the right end of a note to change its length",
+        "Sel: draw a box around notes to move them together", "Tap the keys to hear them. Drag them to scroll" };
     legend(s, l, 4);
 }
 
@@ -166,36 +180,30 @@ static void pg_playlist(Surf *s)
     gfx_fill(s, 194, 85, 3, 11, C_TEXT);
     dot(s, 1, 120, 46);
     dot(s, 2, 204, 90);
-    dot(s, 3, 90, 26);
+    dot(s, 3, 47, 31);
     dot(s, 4, 34, 86);
-    static const char *l[4] = { "Draw: tap to place the pattern (brush in the title bar)",
-        "Drag a clip's right edge to resize.  Cut splits a clip", "Ruler: play from here.  R+drag: loop.  L+tap: loop off",
-        "Track light = mute a track.  Any change: L+B undo" };
+    static const char *l[4] = { "Tap to place the pattern named in the title bar", "Drag the right edge of a clip to make it longer",
+        "Tap the ruler to play from there. R+drag sets a loop", "The light mutes a track" };
     legend(s, l, 4);
 }
 
 static void pg_pads(Surf *s)
 {
-    frame(s, 40, 20, 176, 82);
+    frame_tabs(s, 40, 20, 176, 82);
     static const char *tb[3] = { "Drums", "Chords", "XY" };
-    for (int i = 0; i < 3; i++) {
-        gfx_round(s, 44 + i * 36, 21, 34, 7, i == 0 ? C_ACCENT_DIM : C_BTN_BOT);
-        gfx_text_c(s, F_SMALL, 44 + i * 36, 34, 18, tb[i], C_TEXT);
-    }
-    gfx_round(s, 176, 21, 36, 7, C_REC);
-    gfx_text_c(s, F_SMALL, 176, 36, 18, "REC", C_TEXT);
+    for (int i = 0; i < 3; i++) tab(s, 43 + i * 38, 21, 36, tb[i], i == 0 ? C_ACCENT_DIM : C_BTN_BOT, C_TEXT);
+    tab(s, 177, 21, 36, "REC", C_REC, C_TEXT);
     for (int i = 0; i < 8; i++) {
-        int x = 48 + (i % 4) * 41, y = 34 + (i / 4) * 32;
-        gfx_round(s, x, y, 37, 28, i == 5 ? C_ACCENT : HEXC(0x56626A));
+        int x = 48 + (i % 4) * 41, y = 38 + (i / 4) * 31;
+        gfx_round(s, x, y, 37, 27, i == 5 ? C_ACCENT : HEXC(0x56626A));
         gfx_grad(s, x + 2, y + 2, 33, 8, HEXC(0x6E7A82), HEXC(0x56626A));
     }
-    dot(s, 1, 86, 48);
-    dot(s, 2, 194, 35);
-    dot(s, 3, 98, 35);
-    dot(s, 4, 132, 35);
-    static const char *l[4] = { "Hit the pads (near the top = louder).  Buttons play 1-8",
-        "REC (tap again: REPL).  START counts in, then records", "Chords: 8 chords in your key and mode",
-        "XY: filter + space on the whole mix.  LATCH keeps it" };
+    dot(s, 1, 66, 52);
+    dot(s, 2, 222, 27);
+    dot(s, 3, 105, 39);
+    dot(s, 4, 142, 39);
+    static const char *l[4] = { "Tap near the top of a pad to hit it harder", "Tap REC, then START. It counts in, then records",
+        "Chords gives you 8 chords in the key you pick", "XY bends a filter and reverb over the whole mix" };
     legend(s, l, 4);
 }
 
@@ -208,7 +216,7 @@ static void pg_mixer(Surf *s)
         static const char *e = "EDR";
         for (int k = 0; k < 3; k++) {
             char t[2] = { e[k], 0 };
-            gfx_text(s, F_SMALL, x + 2 + k * 7, 31, t, (i + k) % 3 == 0 ? C_ACCENT : C_TEXT_DIM);
+            gfx_text(s, F_SMALL, x + 2 + k * 7, 31, t, (i == 0 && k == 0) || (i == 2 && k == 2) ? C_ACCENT : C_TEXT_DIM);
         }
         gfx_fill(s, x + 10, 46, 3, 44, C_BORDER);
         gfx_round(s, x + 5, 56 + (i * 7) % 24, 13, 6, C_BTN_SEL_TOP);
@@ -217,57 +225,53 @@ static void pg_mixer(Surf *s)
     dot(s, 1, 66, 76);
     dot(s, 2, 62, 23);
     dot(s, 3, 44, 92);
-    dot(s, 4, 200, 60);
-    static const char *l[4] = { "Drag faders and pan.  Light = mute", "E D R = EQ, delay, reverb: tap one to tweak it",
-        "SIDECHAIN (top): DUCK = channel, AMT, REL", "Route: tap a channel's mixer # in the rack" };
+    static const char *l[4] = { "Drag a fader to set the volume. The light mutes", "E, D, R: EQ, delay and reverb. Lit means it's on",
+        "Tap a strip to edit it on the top screen", "   A channel's mixer track is set in the rack" };
     legend(s, l, 4);
 }
 
 static void pg_sounds(Surf *s)
 {
-    frame(s, 40, 20, 176, 82);
-    gfx_round(s, 150, 21, 30, 7, C_BTN_SEL_BOT);
-    gfx_text_c(s, F_SMALL, 150, 30, 18, "Kits", C_TEXT);
-    static const char *f[5] = { "01 Glo", "02 Plugg", "03 Trap", "01 Kick.wav", "02 808.wav" };
-    for (int i = 0; i < 5; i++) {
-        int y = 32 + i * 11;
-        if (i == 3) gfx_fill(s, 41, y, 174, 11, HEXC(0x4A5860));
-        gfx_round(s, 46, y + 3, 8, 5, i < 3 ? HEXC(0xC9A65A) : HEXC(0x7FB7D6));
-        gfx_text(s, F_SMALL, 58, y, f[i], i < 3 ? HEXC(0xE6D3A3) : C_TEXT);
+    frame_tabs(s, 40, 20, 176, 82);
+    tab(s, 150, 21, 30, "Kits", C_BTN_SEL_BOT, C_TEXT);
+    static const char *f[4] = { "01 Glo", "02 Plugg", "01 Kick.wav", "02 808.wav" };
+    for (int i = 0; i < 4; i++) {
+        int y = 35 + i * 12;
+        if (i == 2) gfx_fill(s, 41, y, 174, 12, HEXC(0x4A5860));
+        gfx_round(s, 46, y + 4, 8, 5, i < 2 ? HEXC(0xC9A65A) : HEXC(0x7FB7D6));
+        gfx_text(s, F_SMALL, 58, y, f[i], i < 2 ? HEXC(0xE6D3A3) : C_TEXT);
     }
-    gfx_round(s, 44, 90, 50, 9, C_BTN_BOT);
-    gfx_text_c(s, F_SMALL, 44, 50, 88, "Demo loop", C_TEXT);
-    gfx_round(s, 98, 90, 114, 9, C_BTN_SEL_BOT);
-    gfx_text_c(s, F_SMALL, 98, 114, 88, "Load kit into rack", C_TEXT);
-    dot(s, 1, 200, 70);
-    dot(s, 2, 186, 24);
-    dot(s, 3, 216, 94);
-    dot(s, 4, 30, 30);
-    static const char *l[4] = { "Tap a sound: hear it.  Tap again (or A): load it", "Kits: your kits, Demo loop, Load kit into rack",
-        "+ Add: General MIDI, My SoundFonts, DS Synth", "Every channel: PITCH, FINE (cents), DRIVE" };
-    legend(s, l, 4);
+    tab(s, 44, 87, 50, "Demo loop", C_BTN_BOT, C_TEXT);
+    tab(s, 98, 87, 114, "Load kit into rack", C_BTN_SEL_BOT, C_TEXT);
+    dot(s, 1, 200, 65);
+    dot(s, 2, 192, 27);
+    dot(s, 3, 216, 93);
+    static const char *l[3] = { "Tap a sound to hear it. Tap it again to load it", "Kits holds the drum kits in dsfl/kits",
+        "Load kit into rack puts a kit's sounds on channels" };
+    legend(s, l, 3);
 }
 
-static void box(Surf *s, int x, int y, const char *t1, const char *t2, Col c)
+static void box(Surf *s, int x, int y, const char *t1, const char *t2)
 {
-    gfx_round(s, x, y, 54, 36, c);
-    gfx_round(s, x + 2, y + 2, 50, 32, HEXC(0x2E363B));
-    gfx_text_c(s, F_SMALL, x, 54, y + 6, t1, C_TEXT);
-    gfx_text_c(s, F_SMALL, x, 54, y + 18, t2, C_TEXT_DIM);
+    gfx_round(s, x, y, 70, 34, C_BORDER);
+    gfx_fill(s, x + 1, y + 1, 68, 32, HEXC(0x2E363B));
+    gfx_text_c(s, F_SMALL, x, 70, y + 5, t1, C_TEXT);
+    gfx_text_c(s, F_SMALL, x, 70, y + 17, t2, C_TEXT_DIM);
 }
 
 static void pg_share(Surf *s)
 {
-    box(s, 4, 36, "L+X", "Mix", C_ACCENT);
-    box(s, 68, 36, "WAV +", "card .png", C_GREEN);
-    box(s, 132, 36, "Wi-Fi", "page", HEXC(0x7FB7D6));
-    box(s, 196, 36, "post it", "IG / TG", HEXC(0xB07AD6));
-    for (int i = 0; i < 3; i++) gfx_tri(s, 59 + i * 64, 50, 6, 8, 0, C_TEXT);
-    gfx_text_c(s, F_SMALL, 0, GW, 22, "Make a beat, then share it in 4 steps", C_ACCENT);
-    gfx_text_c(s, F_SMALL, 0, GW, 80, "SONG mode exports the arrangement, PAT a seamless loop", C_TEXT_DIM);
-    static const char *l[4] = { "L+X, then Mix: the song or the pattern you're on", "The WAV and a share card land in dsfl/exports",
-        "File > Wi-Fi: open the address on your laptop", "Post the card with the WAV, tag your page" };
-    legend(s, l, 4);
+    box(s, 10, 30, "L+X", "Export > Mix");
+    box(s, 93, 30, "dsfl/exports", "WAV + picture");
+    box(s, 176, 30, "File > Wi-Fi", "on your phone");
+    for (int i = 0; i < 2; i++) gfx_tri(s, 84 + i * 83, 43, 5, 8, 0, C_TEXT_DIM);
+    dot(s, 1, 10, 30);
+    dot(s, 2, 93, 30);
+    dot(s, 3, 176, 30);
+    gfx_text_c(s, F_SMALL, 0, GW, 76, "SONG mode exports the arrangement. PAT exports a loop.", C_TEXT_DIM);
+    static const char *l[3] = { "Press L+X and pick Mix to render a WAV", "It's saved with a picture you can post",
+        "Or open File > Wi-Fi and download it on your phone" };
+    legend(s, l, 3);
 }
 
 static void lane_curve(Surf *s, int x0, int y0, int w, int h, int pts)
@@ -297,98 +301,65 @@ static void pg_auto(Surf *s)
     gfx_text(s, F_SMALL, 37, 74, "VOL", HEXC(0xF2A65A));
     gfx_fill(s, 66, 62, 155, 38, HEXC(0x2B3338));
     lane_curve(s, 70, 63, 146, 36, 1);
-    gfx_round(s, 186, 30, 30, 9, C_REC);
-    gfx_text_c(s, F_SMALL, 186, 30, 28, "REC", C_TEXT);
+    tab(s, 186, 29, 30, "REC", C_REC, C_TEXT);
     dot(s, 1, 180, 34);
-    dot(s, 2, 30, 70);
+    dot(s, 2, 28, 96);
     dot(s, 3, 128, 70);
-    dot(s, 4, 160, 92);
-    static const char *l[4] = { "Tweak (dock, right): tap REC, move a knob as it plays",
-        "Each knob you move gets a lane under the playlist", "Draw on a lane, or drag a point.  Y deletes the point",
-        "8 lanes a beat.  Del tool + tap a lane name: delete it" };
+    static const char *l[4] = { "In tweak mode, tap REC and turn knobs as it plays", "   In Syrum, press R+START, then turn any knob",
+        "Each knob you move gets its own lane", "Draw on a lane or drag a point. Y deletes a point" };
     legend(s, l, 4);
 }
 
 static void pg_chop(Surf *s)
 {
-    frame(s, 34, 20, 188, 82);
+    frame_tabs(s, 34, 20, 188, 82);
     static const char *m[4] = { "4", "8", "16", "Hits" };
-    for (int i = 0; i < 4; i++) {
-        gfx_round(s, 38 + i * 24, 21, 22, 7, C_BTN_BOT);
-        gfx_text_c(s, F_SMALL, 38 + i * 24, 22, 18, m[i], C_TEXT);
-    }
+    for (int i = 0; i < 4; i++) tab(s, 38 + i * 26, 21, 24, m[i], C_BTN_BOT, C_TEXT);
     for (int x = 38; x < 218; x++) {
         int a = ((x * 37) % 13) + 2;
         if ((x - 38) % 45 < 6) a += 8;
-        gfx_vline(s, x, 58 - a, 2 * a, HEXC(0xE6B36A));
+        gfx_vline(s, x, 60 - a, 2 * a, HEXC(0xE6B36A));
     }
-    for (int i = 1; i < 4; i++) gfx_vline(s, 38 + i * 45, 32, 52, i == 2 ? C_TEXT : C_ACCENT);
-    gfx_round(s, 38, 88, 86, 10, C_BTN_SEL_BOT);
-    gfx_text_c(s, F_SMALL, 38, 86, 86, "To piano roll", C_TEXT);
-    gfx_round(s, 130, 88, 86, 10, C_BTN_SEL_BOT);
-    gfx_text_c(s, F_SMALL, 130, 86, 86, "To channels", C_TEXT);
-    dot(s, 1, 140, 24);
+    for (int i = 1; i < 4; i++) gfx_vline(s, 38 + i * 45, 36, 49, i == 2 ? C_TEXT : C_ACCENT);
+    tab(s, 38, 88, 86, "To piano roll", C_BTN_SEL_BOT, C_TEXT);
+    tab(s, 130, 88, 86, "To channels", C_BTN_SEL_BOT, C_TEXT);
+    dot(s, 1, 152, 27);
     dot(s, 2, 226, 50);
     dot(s, 3, 28, 92);
     dot(s, 4, 226, 92);
-    static const char *l[4] = { "Slice it: 4, 8 or 16 even parts, or on the hits", "Tap a slice to hear it.  Drag a line, + Add, - Delete",
-        "Piano roll: one channel, slices on C5 and up", "Channels: one channel per slice, steps placed" };
-    legend(s, l, 4);
-}
-
-static void pg_rec(Surf *s)
-{
-    frame(s, 34, 20, 188, 82);
-    gfx_round(s, 38, 21, 40, 7, C_ACCENT_DIM);
-    gfx_text_c(s, F_SMALL, 38, 40, 18, "Count-in", C_TEXT);
-    gfx_round(s, 82, 21, 46, 7, C_ACCENT_DIM);
-    gfx_text_c(s, F_SMALL, 82, 46, 18, "Metronome", C_TEXT);
-    gfx_fill(s, 50, 33, 150, 6, HEXC(0x161B1D));
-    gfx_fill(s, 51, 34, 90, 4, C_GREEN);
-    gfx_disc(s, 128, 66, 18, C_BORDER);
-    gfx_disc(s, 128, 66, 16, HEXC(0x4A555D));
-    gfx_disc(s, 128, 66, 8, C_REC);
-    gfx_text_c(s, F_SMALL, 34, 188, 87, "Room for about 90 s", C_TEXT_DIM);
-    dot(s, 1, 30, 24);
-    dot(s, 2, 206, 36);
-    dot(s, 3, 152, 60);
-    dot(s, 4, 214, 90);
-    static const char *l[4] = { "Count-in and metronome are on / off switches", "The meter shows the mic level: aim for the yellow",
-        "Tap to record over the beat, tap again to stop", "Trim the ends, Normalize, Save: a new channel" };
+    static const char *l[4] = { "Cut it into 4, 8 or 16 even parts, or on each hit", "Tap a slice to hear it. Drag a line to move it",
+        "To piano roll: one channel, slices from C5 up", "To channels: each slice gets its own channel" };
     legend(s, l, 4);
 }
 
 static void pg_export(Surf *s)
 {
-    frame(s, 40, 20, 176, 82);
-    gfx_round(s, 46, 21, 56, 7, C_ACCENT_DIM);
-    gfx_text_c(s, F_SMALL, 46, 56, 18, "Whole song", C_TEXT);
-    gfx_round(s, 106, 21, 62, 7, C_BTN_BOT);
-    gfx_text_c(s, F_SMALL, 106, 62, 18, "This pattern", C_TEXT);
+    frame_tabs(s, 40, 20, 176, 82);
+    tab(s, 46, 21, 58, "Whole song", C_ACCENT_DIM, C_TEXT);
+    tab(s, 107, 21, 64, "This pattern", C_BTN_BOT, C_TEXT);
     static const char *o[3] = { "Mix", "Stems", "MIDI" };
     for (int i = 0; i < 3; i++) {
-        gfx_round(s, 50, 32 + i * 22, 156, 18, C_BTN_BOT);
-        gfx_text(s, F_SMALL, 60, 35 + i * 22, o[i], C_TEXT);
+        gfx_round(s, 50, 38 + i * 21, 150, 17, C_BTN_BOT);
+        gfx_text(s, F_SMALL, 60, 40 + i * 21, o[i], C_TEXT);
     }
-    dot(s, 1, 178, 24);
-    dot(s, 2, 210, 41);
-    dot(s, 3, 210, 63);
-    dot(s, 4, 210, 85);
-    static const char *l[4] = { "L+X (or File > Export): song or this pattern", "Mix: one WAV.  Your share card comes with it",
-        "Stems: a WAV for each mixer track", "MIDI: open it in FL Studio.  Saved in dsfl/exports" };
+    dot(s, 1, 182, 27);
+    dot(s, 2, 208, 46);
+    dot(s, 3, 208, 67);
+    dot(s, 4, 208, 88);
+    static const char *l[4] = { "The whole song, or only the pattern you're on", "Mix: one WAV, plus a picture to post with it",
+        "Stems: one WAV for each mixer track", "MIDI: the notes, to open in FL Studio" };
     legend(s, l, 4);
 }
 
-static void about_title(App *a, Surf *s)
+static void about_title(Surf *s)
 {
-    int shine = (int)((a->frameNo * 3) % 360) - 60;
-    gfx_text_big(s, F_TITLE, 10, 20, "DS-FL", 2, HEXC(0xFFD46A), HEXC(0xF07A1A), HEXC(0x101416), shine);
+    gfx_text_big(s, F_TITLE, 10, 20, "DS-FL", 2, C_ACCENT, C_ACCENT, HEXC(0x101416), -1000);
     gfx_text(s, F_SMALL, 10, 56, "by y2krazy", C_TEXT);
 }
 
 static void pg_about(App *a, Surf *s)
 {
-    about_title(a, s);
+    about_title(s);
     gfx_text_fit(s, F_SMALL, 8, 72, 244, "Inspired by FL Studio. Not affiliated with or", C_TEXT);
     gfx_text_fit(s, F_SMALL, 8, 83, 244, "endorsed by Image-Line.", C_TEXT);
     gfx_text_fit(s, F_SMALL, 8, 99, 244, "File > New...: the tutorial, or import a MIDI file", C_ACCENT);
@@ -397,53 +368,45 @@ static void pg_about(App *a, Surf *s)
 }
 
 static const char *const k_more[HELP_PAGES][10] = {
-    [HP_BUTTONS] = { "START play / stop.  SELECT: PAT <-> SONG mode", "L+START save.  L+SELECT menu.  L+X export",
-            "L+B undo, R+B redo: every kind of edit", "L+R next screen.  The dock: tap a screen",
-            "X: next knob.  Left / Right turns it (hold R: faster)", "Y+Left / Right: previous / next pattern",
-            "R+SELECT metronome.  R+START visualizer", "Dock, right: knobs on the touch screen (tweak)",
-            "? in the dock: help for the screen you're on" },
-    [HP_RACK] = { "R+tap a step: roll (2, 3, 4 hits in one step)", "Hold L: velocity bars, drag them.  L+tap light: solo",
-            "Drag along a row: paint steps.  Swipe up/down: scroll", "Y: hear the channel.  L+Y: clear it in this pattern",
-            "Title: pattern, - + steps, swing % (drag), lock", "Hold a channel: plugin, render, chop, swing on / off,",
-            "   clear, delete.  Orange knob: volume (drag)", "Mixer # box: tap it, then the D-pad picks the insert",
-            "Up / Down: select a channel" },
-    [HP_PIANO] = { "A: next tool (Draw, Slide, Sel, Del)", "Slide or R+tap: the note glides into the next one",
-            "Sel: box notes.  D-pad moves them, B deletes them", "L+Y copy the picked notes, R+Y paste (or the buttons)",
-            "Up / Down: scroll the keys (hold R: an octave)", "X picks VEL, LENGTH or SNAP: they shape new notes",
-            "Long patterns: 1/2 box = page; tap the ruler to flip", "Top screen: the whole pattern; the orange box is",
-            "   the page on screen.  Y: hear the channel" },
-    [HP_PLAYLIST] = { "Brush (title bar): the pattern you draw; < > picks", "+Wav: place audio clips (rendered channels)",
-            "Del tool or L+drag: erase.  Cut: split a clip", "Track light: mute.  L+tap it: hear only that track",
-            "D-pad: the cursor.  L+A: duplicate the clip there", "SELECT: SONG mode plays this; PAT loops a pattern",
-            "Tap the ruler: play from there", "R+drag the ruler: loop.  L+tap: loop off", "Automation lanes sit under the tracks: drag the",
-            "   track names up / down to scroll to them" },
-    [HP_PADS] = { "Drums: 8 pads = your first 8 channels", "Tap high on a pad = loud, low = soft",
-            "Buttons play pads 1-8 (< ^ > v  Y X A B)", "RPT: hold a pad to repeat it (1/8 .. 1/32, triplets)",
-            "REC, START: counts in, then records your hits;", "   tap REC again for REPL (replaces each pass)",
-            "Chords: KEY, mode, 7ths, octave; ARP plays them up,", "   down or random at a rate and gate",
-            "XY: drag for filter + space on the whole mix" },
-    [HP_MIXER] = { "M = master: soft clipper, reverb and delay", "   (their knobs are on the top screen)",
-            "Tap a strip: EQ, pan, sends, sidechain on top", "DELAY / VERB: how much goes to the master effects",
-            "SIDECHAIN: DUCK = the channel that pushes it down", "   (the kick), AMT how deep, REL how fast it's back",
-            "E D R light up when used: tap one to tweak it", "Faders: drag.  Light: mute, L+tap: solo",
-            "Route channels: the mixer # box in the rack" },
-    [HP_SOUNDS] = { "+ Add: Sampler, General MIDI, Syrum,", "   My SoundFonts (via Wi-Fi), DS Synth, Wave Draw",
-            "Syrum: wavetable synth. Y goes back to DS-FL", "   R+START in Syrum: REC, then twist any knob",
-            "Kits: drop a kit folder in dsfl/kits, then", "   Load kit into rack. Demo loop if it has one",
-            "Samples: your WAVs (dsfl/samples or Wi-Fi)", "Sampler: CHOP slices loops, TEMPO SYNC fits the BPM",
-            "Wave Draw: draw a cycle with the stylus or pick one", "PITCH +-24, FINE +-50 cents, DRIVE on every channel" },
-    [HP_SHARE] = { "File > Wi-Fi, then the address (or the QR) on your", "   laptop or phone, same Wi-Fi as the DS",
-            "The page: full mix, MIDI, stems, everything (ZIP)", "To DS: drop .mid .wav .sf2 on the page",
-            "MIDI arrives in File > New...: import = a new song", "SoundFonts land in + Add > My SoundFonts",
-            "GB switch on the page: the Game Boy look", "Keep the Wi-Fi screen open while files move;",
-            "   B goes back (touch can lag while Wi-Fi works)" },
+    [HP_BUTTONS] = { "START plays and stops. SELECT flips PAT and SONG", "L+START saves. L+SELECT opens the menu",
+            "L+B undoes any edit. R+B redoes it", "L+R goes to the next screen. Or tap one in the dock",
+            "X picks the next knob. Left and Right turn it", "   Hold R to turn it faster", "Y with Left or Right changes the pattern",
+            "The dock's right button puts the knobs on the", "   touch screen (tweak mode)" },
+    [HP_RACK] = { "R+tap a step for a roll: 2, 3 or 4 hits in one step", "Hold L to see velocity bars. Drag them",
+            "Drag along a row to paint steps", "Y plays the channel. L+Y clears it in this pattern",
+            "Hold a channel for its menu: plugin, render, chop,", "   swing on or off, clear, delete",
+            "The orange knob is the channel's volume", "The # box is its mixer track. Tap it, then use the", "   D-pad to pick one" },
+    [HP_PIANO] = { "A switches tool: Draw, Slide, Sel, Del", "Slide (or R+tap) makes a note glide into the next",
+            "After Sel, the D-pad moves notes and B deletes them", "L+Y copies the notes you picked. R+Y pastes",
+            "Up and Down scroll the keys. Hold R to jump an octave", "X picks Vel, Length or Snap for new notes",
+            "Long patterns show a page box. Tap the ruler to flip", "The top screen shows the whole pattern" },
+    [HP_PLAYLIST] = { "The < > in the title bar picks which pattern you draw", "+Wav places audio clips from rendered channels",
+            "Del, or L+drag, erases clips. Cut splits one in two", "L+tap a track light to hear only that track",
+            "L+A duplicates the clip at the cursor", "SONG mode plays the playlist. PAT loops one pattern",
+            "L+tap the ruler turns the loop off", "Automation lanes sit under the tracks. Drag the", "   track names up to reach them" },
+    [HP_PADS] = { "The first 8 channels are on the drum pads", "The buttons play pads 1 to 8 too", "RPT repeats a pad while you hold it",
+            "Tap REC twice for REPL: each pass replaces the last", "Chords: pick the key, mode, 7ths and octave",
+            "Arp plays the chord up, down or random", "Latch keeps the XY effect on after you let go" },
+    [HP_MIXER] = { "M is the master: soft clipper, reverb and delay", "Their knobs are on the top screen",
+            "Delay and Verb send the track to those effects", "Sidechain: Duck picks the channel that pushes",
+            "   this one down. Amount sets how far, Release", "   how fast it comes back", "L+tap a light to solo a track" },
+    [HP_SOUNDS] = { "+ Add has the Sampler, General MIDI, Syrum, your", "   SoundFonts, DS Synth and Wave Draw",
+            "Syrum is a wavetable synth. Y goes back to DS-FL", "Drop kit folders in dsfl/kits and WAVs in",
+            "   dsfl/samples, or send them over Wi-Fi", "In the Sampler, Chop slices a loop and Tempo Sync", "   fits it to your BPM",
+            "Every channel has Pitch, Fine and Drive" },
+    [HP_SHARE] = { "File > Wi-Fi shows an address and a QR code. Open", "   it on a phone or laptop on the same Wi-Fi",
+            "The page has the mix, stems, MIDI and a ZIP of all", "Drop .mid, .wav or .sf2 files on it to send them", "   to the DS",
+            "A MIDI file shows up in File > New... as a new song", "SoundFonts show up in + Add",
+            "Keep the Wi-Fi screen open while files move" },
+    [HP_AUTO] = { "Up to 8 lanes per song", "Syrum: 55 knobs can record. Switches and lists can't",
+            "Del tool, then tap a lane's name to delete the lane", "REC switches to SONG mode: lanes follow the song",
+            "Recording over a lane replaces only the part where", "   you move the knob" },
 };
 
 static int has_more(int pg) { return k_more[pg][0] != NULL; }
 
 static void pg_more(Surf *s, int pg)
 {
-    gfx_text(s, F_SMALL, 8, 18, "MORE", C_ACCENT);
     for (int i = 0; i < 10 && k_more[pg][i]; i++) {
         const char *t = k_more[pg][i];
         int cont = t[0] == ' ';
@@ -467,7 +430,6 @@ void help_draw(App *a, Surf *s)
         case HP_SHARE: pg_share(s); break;
         case HP_AUTO: pg_auto(s); break;
         case HP_CHOP: pg_chop(s); break;
-        case HP_REC: pg_rec(s); break;
         case HP_EXPORT: pg_export(s); break;
         default: pg_about(a, s); break;
         }
@@ -476,7 +438,7 @@ void help_draw(App *a, Surf *s)
     ui_button(s, 226, BTN_Y + 2, 26, 16, NULL, 0);
     gfx_tri(s, 237, BTN_Y + 6, 5, 8, 0, C_TEXT);
     int more = has_more(pg), tw0 = more ? 140 : 192;
-    gfx_text_c(s, F_SMALL, 32, tw0, BTN_Y + 1, k_title[pg], C_ACCENT);
+    gfx_text_c(s, F_SMALL, 32, tw0, BTN_Y + 1, k_title[pg], C_TEXT);
     int dx = 32 + tw0 / 2 - HELP_PAGES * 4;
     for (int i = 0; i < HELP_PAGES; i++) gfx_disc(s, dx + i * 8 + 4, BTN_Y + 15, 2, i == pg ? C_ACCENT : HEXC(0x56626A));
     if (more) ui_button(s, 174, BTN_Y + 2, 50, 16, a->helpMore ? "Picture" : "More (A)", a->helpMore);
@@ -484,12 +446,8 @@ void help_draw(App *a, Surf *s)
 
 int help_tick(App *a, Surf *s)
 {
-    if (a->helpPage == HP_ABOUT && (a->frameNo & 1) == 0) {
-        gfx_fill(s, 0, 18, GW, 50, C_WIN);
-        about_title(a, s);
-        ui_rows(s, 18, 68);
-        return 1;
-    }
+    (void)a;
+    (void)s;
     return 0;
 }
 

@@ -361,19 +361,19 @@ static void draw_chords(App *a, Surf *s)
     char t[24];
     gfx_fill(s, 0, TITLE_H, GW, DOCK_Y - TITLE_H, HEXC(0x1E2427));
     gfx_text_fit(s, F_SMALL, 200, 1, 54, c->name, C_ACCENT);
-    gfx_text(s, F_SMALL, 2, CH_ROW1 + 1, "KEY", C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 2, CH_ROW1 + 1, "Key", C_TEXT_DIM);
     arrows(s, 22, CH_ROW1, 46, k_note[a->chKey], C_TEXT);
     ui_button(s, 71, CH_ROW1, 40, 16, k_scaleName[a->chScale], 0);
     ui_button(s, 113, CH_ROW1, 38, 16, k_typeName[a->chType], 0);
-    gfx_text(s, F_SMALL, 156, CH_ROW1 + 1, "OCT", C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 156, CH_ROW1 + 1, "Oct", C_TEXT_DIM);
     snprintf(t, sizeof(t), "%d", a->chOct);
     arrows(s, 178, CH_ROW1, 40, t, C_TEXT);
-    gfx_text(s, F_SMALL, 2, CH_ROW2 + 1, "ARP", c->arpMode ? C_ACCENT : C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 2, CH_ROW2 + 1, "Arp", c->arpMode ? C_ACCENT : C_TEXT_DIM);
     ui_button(s, 22, CH_ROW2, 46, 16, engine_arp_mode_name(c->arpMode), c->arpMode != 0);
     ui_button(s, 70, CH_ROW2, 38, 16, engine_arp_rate_name(c->arpRate), 0);
     snprintf(t, sizeof(t), "%d oct", c->arpOct ? c->arpOct : 1);
     ui_button(s, 110, CH_ROW2, 38, 16, t, 0);
-    gfx_text(s, F_SMALL, 152, CH_ROW2 + 1, "GATE", C_TEXT_DIM);
+    gfx_text(s, F_SMALL, 152, CH_ROW2 + 1, "Gate", C_TEXT_DIM);
     snprintf(t, sizeof(t), "%d%%", c->arpGate);
     arrows(s, 178, CH_ROW2, 52, t, C_TEXT);
     for (int d = 0; d < 8; d++) {

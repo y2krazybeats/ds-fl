@@ -159,44 +159,6 @@ static void scene_chop(void)
     wait_f(10);
 }
 
-static void scene_rec(void)
-{
-    tp(DK(1));
-    wait_f(10);
-    vstart();
-    tp(80, 155);
-    wait_f(10);
-    snap("add_menu");
-    tp(100, 166);
-    wait_f(30);
-    snap("rec_screen");
-    tp(128, 96);
-    wait_f(60);
-    snap("count_in");
-    wait_f(120);
-    snap("recording");
-    wait_f(240);
-    tp(128, 96);
-    wait_f(20);
-    snap("edit");
-    drg(9, 60, 30, 60, 20);
-    wait_f(10);
-    tp(90, 122);
-    wait_f(20);
-    snap("normalized");
-    tp(30, 122);
-    wait_f(60);
-    tp(212, 122);
-    wait_f(30);
-    snap("saved");
-    for (int st = 2; st < 16; st += 4) tp(105 + st * 9 + 4, RY(6, 5));
-    key(KEY_START);
-    wait_f(240);
-    snap("playing");
-    key(KEY_START);
-    wait_f(10);
-}
-
 static void scene_export(void)
 {
     sim_live_export = 1;
@@ -350,16 +312,6 @@ static void scene_fz_chop(void)
     wait_f(10);
     hold_at(75, 131, 32);
     tp(80, 138);
-    wait_f(30);
-}
-
-static void scene_fz_rec(void)
-{
-    tp(DK(1));
-    wait_f(10);
-    tp(80, 155);
-    wait_f(10);
-    tp(100, 166);
     wait_f(30);
 }
 
@@ -537,26 +489,6 @@ static void scene_c_autolid(void)
     tp(DK(0));
     wait_f(20);
     snap("lane_after_lid");
-}
-
-static void scene_c_reclid(void)
-{
-    tp(DK(1));
-    wait_f(10);
-    tp(80, 155);
-    wait_f(10);
-    tp(100, 166);
-    wait_f(30);
-    tp(128, 96);
-    wait_f(200);
-    snap("recording");
-    press(T, KEY_LID);
-    T += 4;
-    wait_f(10);
-    snap("after_lid");
-    tp(212, 122);
-    wait_f(30);
-    snap("saved");
 }
 
 static void scene_c_fresh(void)
@@ -903,24 +835,6 @@ static void scene_bigbeat(void)
     drg(75, 150, 75, 100, 20);
     wait_f(20);
     snap("rack_bottom");
-    tp(80, 161);
-    wait_f(30);
-    tp(100, 165);
-    wait_f(30);
-    snap("mic");
-    tp(128, 96);
-    wait_f(360);
-    tp(128, 96);
-    wait_f(30);
-    tp(90, 122);
-    wait_f(20);
-    snap("take");
-    tp(212, 122);
-    wait_f(40);
-    snap("take_saved");
-    tp(105 + 0 * 9 + 4, 161);
-    tp(105 + 8 * 9 + 4, 161);
-    wait_f(20);
     hold_at(75, 142, 32);
     wait_f(10);
     tp(80, 67);
@@ -1071,12 +985,10 @@ static void scene(const char *name)
     if (!strcmp(name, "swing")) scene_swing();
     else if (!strcmp(name, "auto")) scene_auto();
     else if (!strcmp(name, "chop")) scene_chop();
-    else if (!strcmp(name, "rec")) scene_rec();
     else if (!strcmp(name, "export")) scene_export();
     else if (!strcmp(name, "cook")) scene_cook();
     else if (!strcmp(name, "dbg")) scene_dbg();
     else if (!strcmp(name, "fz_chop")) scene_fz_chop();
-    else if (!strcmp(name, "fz_rec")) scene_fz_rec();
     else if (!strcmp(name, "fz_lane")) scene_fz_lane();
     else if (!strcmp(name, "lid")) scene_lid();
     else if (!strcmp(name, "kits")) scene_kits();
@@ -1085,7 +997,6 @@ static void scene(const char *name)
     else if (!strcmp(name, "c_loud")) scene_c_loud();
     else if (!strcmp(name, "c_themes")) scene_c_themes();
     else if (!strcmp(name, "c_autolid")) scene_c_autolid();
-    else if (!strcmp(name, "c_reclid")) scene_c_reclid();
     else if (!strcmp(name, "c_fresh")) scene_c_fresh();
     else if (!strcmp(name, "menus")) scene_menus();
     else if (!strcmp(name, "syrrec")) scene_syrrec();

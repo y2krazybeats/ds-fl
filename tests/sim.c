@@ -206,58 +206,6 @@ void DC_InvalidateRange(const void *b, u32 s)
     (void)b;
     (void)s;
 }
-static MicCallback s_micCb;
-static int16_t *s_micBuf, *s_micWav;
-static u32 s_micHalf, s_micFill, s_micWavN, s_micWavPos;
-static int s_micFlip;
-int soundMicRecord(void *buffer, u32 bufferLength, MicFormat format, int freq, MicCallback callback)
-{
-    (void)format;
-    (void)freq;
-    s_micBuf = (int16_t *)buffer;
-    s_micHalf = bufferLength / 4;
-    s_micFill = 0;
-    s_micFlip = 0;
-    s_micCb = callback;
-    if (!s_micWav) {
-        const char *path = getenv("MIC_WAV");
-        FILE *f = path ? fopen(path, "rb") : NULL;
-        if (f) {
-            fseek(f, 0, SEEK_END);
-            long n = ftell(f) - 44;
-            s_micWav = malloc((size_t)n);
-            fseek(f, 44, SEEK_SET);
-            s_micWavN = (u32)(fread(s_micWav, 2, (size_t)n / 2, f));
-            fclose(f);
-        } else {
-            s_micWavN = 16000 * 4;
-            s_micWav = malloc(s_micWavN * 2);
-            for (u32 i = 0; i < s_micWavN; i++) {
-                double t = i / 16000.0, env = (i % 8000) < 6000 ? 1.0 - (i % 8000) / 6000.0 : 0.0;
-                s_micWav[i] =
-                        (int16_t)(env * 9000 * (0.6 * __builtin_sin(t * 2 * 3.14159 * 220) + 0.4 * __builtin_sin(t * 2 * 3.14159 * 330)));
-            }
-        }
-    }
-    s_micWavPos = 0;
-    return 1;
-}
-void soundMicOff(void) { s_micCb = NULL; }
-static void mic_feed(void)
-{
-    if (!s_micCb || !s_micBuf) return;
-    for (int k = 0; k < 267; k++) {
-        int16_t v = s_micWavPos < s_micWavN ? s_micWav[s_micWavPos++] : 0;
-        s_micBuf[s_micFlip * s_micHalf + s_micFill++] = v;
-        if (s_micFill >= s_micHalf) {
-            s_micFill = 0;
-            MicCallback cb = s_micCb;
-            cb(s_micBuf + s_micFlip * s_micHalf, (int)(s_micHalf * 2));
-            s_micFlip ^= 1;
-            if (!s_micCb) return;
-        }
-    }
-}
 void DC_FlushRange(const void *b, u32 s)
 {
     (void)b;
@@ -408,6 +356,12 @@ static void add_box(const void *s, int x, int y, int w, int h, const char *t, in
         TxtBox *b = &s_tb[i];
         if (b->s != s || (b->obj && obj)) continue;
         if (!obj && !b->obj && !strcmp(b->t, t)) continue;
+        if (b->obj && !obj && (!strcmp(b->t, "(button)") || !strcmp(b->t, "(badge)")) && x >= b->x && x + w <= b->x + b->w &&
+                y >= b->y - 1 && y + h <= b->y + b->h + 1)
+            continue;
+        if (obj && !b->obj && (!strcmp(t, "(button)") || !strcmp(t, "(badge)")) && b->x >= x && b->x + b->w <= x + w && b->y >= y - 1 &&
+                b->y + b->h <= y + h + 1)
+            continue;
         int gx = (b->obj || obj) ? 3 : 0, gy = (b->obj || obj) ? 1 : 0;
         int ox = (x - gx < b->x + b->w) && (b->x - gx < x + w), oy = (y - gy < b->y + b->h) && (b->y - gy < y + h);
         if (ox && oy && !(b->x == x && b->y == y && !obj && !b->obj)) {
@@ -534,7 +488,6 @@ static void at(long f, const char *c) { cmds[nCmds++] = (Cmd){ f, c }; }
 void swiWaitForVBlank(void)
 {
     audio_irq(16.715);
-    mic_feed();
     pend_flush();
     frame++;
     for (int i = 0; i < nCmds; i++)
@@ -610,7 +563,7 @@ int main(void)
     shot(O + 71, "03_rack_graph");
     tap(O + 75, 0, 67, RY(5, 5));
     shot(O + 80, "03b_picker");
-    tap(O + 85, 0, 100, 87 + 3 * 14);
+    tap(O + 85, 0, 100, 141);
     shot(O + 95, "03c_synth_plugin");
     tap(O + 100, 0, 60, 44);
     shot(O + 105, "03d_preset_dropdown");
@@ -797,13 +750,21 @@ int main(void)
     hold(O + 1708, O + 1716, KEY_L);
     shot(O + 1715, "48_help_L");
     {
-        static const char *pg[11] = { "49_help_piano", "50_help_playlist", "51_help_pads", "52_help_mixer", "53_help_sounds",
-            "54_help_share", "55a_help_auto", "55b_help_chop", "55c_help_rec", "55d_help_export", "55_help_about" };
+        static const char *pg[10] = { "49_help_piano", "50_help_playlist", "51_help_pads", "52_help_mixer", "53_help_sounds",
+            "54_help_share", "55a_help_auto", "55b_help_chop", "55d_help_export", "55_help_about" };
+        hold(O + 1716, O + 1719, KEY_R);
+        shot(O + 1718, "48b_help_R");
         tap(O + 1720, 0, 237, 162);
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < 10; i++) {
             tap(O + 1726 + i * 5, 0, 237, 162);
             shot(O + 1729 + i * 5, pg[i]);
         }
+        tap(O + 1774, 0, 15, 162);
+        tap(O + 1777, 0, 15, 162);
+        tap(O + 1780, 0, 15, 162);
+        tap(O + 1783, 0, 200, 162);
+        shot(O + 1786, "55c_help_more_auto");
+        tap(O + 1788, 0, 200, 162);
     }
     tap(O + 1790, 0, 18 + 54 + 26, 7);
     shot(O + 1796, "56_look");

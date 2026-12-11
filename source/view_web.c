@@ -105,17 +105,17 @@ void web_bot(App *a, Surf *s)
     ui_close(s, GW - 7, 8);
 
     int st = net_state(), sending = web_sending(), receiving = web_receiving();
-    const char *head = st == NET_READY ? "You're online!" : st == NET_FAILED ? "No Wi-Fi..." : "Connecting...";
+    const char *head = st == NET_READY ? "Wi-Fi is on" : st == NET_FAILED ? "No Wi-Fi" : "Connecting";
     int hw = gfx_text_w(F_TITLE, head);
-    gfx_text_big(s, F_TITLE, (GW - hw) / 2, 20, head, 1, HEXC(0xFFD46A), HEXC(0xF07A1A), HEXC(0x101416), -100);
+    gfx_text_big(s, F_TITLE, (GW - hw) / 2, 20, head, 1, C_TEXT, C_TEXT, HEXC(0x101416), -1000);
     link_art(s, a->frameNo, receiving >= 0 ? 1 : -1);
 
     if (st == NET_FAILED) {
         gfx_text_c(s, F_SMALL, 0, GW, 92, "Couldn't join your Wi-Fi.", C_TEXT);
-        gfx_text_c(s, F_SMALL, 0, GW, 104, "Same network as ftpd? In range?", C_TEXT);
+        gfx_text_c(s, F_SMALL, 0, GW, 104, "Is the DSi close enough to the router?", C_TEXT);
     } else if (st != NET_READY) {
-        gfx_text_c(s, F_SMALL, 0, GW, 96, "Hang tight: joining the Wi-Fi", C_TEXT);
-        gfx_text_c(s, F_SMALL, 0, GW, 108, "saved on your DSi...", C_TEXT);
+        gfx_text_c(s, F_SMALL, 0, GW, 96, "Joining the Wi-Fi network", C_TEXT);
+        gfx_text_c(s, F_SMALL, 0, GW, 108, "saved on your DSi", C_TEXT);
     } else {
         gfx_text_c(s, F_SMALL, 0, GW, 90, "Scan the code up top, or open the link,", C_TEXT);
         gfx_text_c(s, F_SMALL, 0, GW, 102, "to grab WAVs, stems and MIDIs, or send", C_TEXT);

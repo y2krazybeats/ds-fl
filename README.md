@@ -107,7 +107,6 @@ Tap "+ Add" at the bottom of the channel rack to add a channel.
 | Instrument | What it does |
 |---|---|
 | Sampler | Plays any WAV. One-shots, tempo-synced loops, or a slicer that chops a loop across the keys. |
-| Mic recording | Record your voice (or anything) with the DS mic, straight into a new sampler channel. |
 | DS Synth | Two oscillators, a filter and an envelope. 36 presets (leads, pads, keys, plucks, basses, brass, FX). |
 | Wave Draw | Draw one cycle of a waveform with the stylus and play it. You can start from a sine, saw, square, triangle, smooth or random shape. |
 | DS Rompler | 47 sampled instruments built into the app: pianos, organs, guitars, basses, strings, winds, mallets and choirs. |
@@ -173,13 +172,6 @@ nothing clicks. Then:
   the loop back as it was. The chopped file is saved in `dsfl/chops/`.
 - Slices to channels: each slice gets its own channel, with a step where it falls in the loop. The
   original channel gets muted.
-
-## Mic recording
-
-\+ Add > Mic recording. Count-in (1 bar) and the metronome are switches at the top, and the meter shows
-the level. Tap the big button to record over your beat and tap it again to stop. Then drag the ends to
-trim, Normalize if it's quiet, and Save. Takes are 16 kHz mono and go to `dsfl/recordings/`. How long you
-can record depends on free memory; the screen tells you.
 
 ## Export
 

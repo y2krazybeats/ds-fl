@@ -14,10 +14,6 @@ int soundPlaySample(const void *data, SoundFormat format, u32 dataSize, u16 freq
 bool isDSiMode(void);
 void DC_FlushRange(const void *base, u32 size);
 void DC_InvalidateRange(const void *base, u32 size);
-typedef void (*MicCallback)(void *completedBuffer, int length);
-typedef enum { MicFormat_8Bit = 1, MicFormat_12Bit = 0 } MicFormat;
-int soundMicRecord(void *buffer, u32 bufferLength, MicFormat format, int freq, MicCallback callback);
-void soundMicOff(void);
 #define BUS_CLOCK 33513982
 typedef enum { ClockDivider_1, ClockDivider_64, ClockDivider_256, ClockDivider_1024 } ClockDivider;
 void timerStart(int timer, ClockDivider divider, u16 ticks, VoidFn callback);

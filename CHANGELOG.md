@@ -15,8 +15,6 @@ New:
 - Export to the SD card: L+X (or File > Export) gives you Mix, Stems (one WAV per mixer track) and MIDI, for
   the whole song or just the pattern. Everything lands in `dsfl/exports/<song name>/`, nothing gets
   overwritten, there's a progress bar with Cancel, and it checks the card has room first.
-- Mic recording: + Add > Mic recording. Count-in, metronome and a level meter, then trim, normalize and
-  save. The take goes to `dsfl/recordings/` and drops into a new sampler channel.
 - Chop view: hold a sampler channel > Chop sample... (or the Chop button in the sampler). Slice into 4, 8
   or 16 parts or on the hits, then add, move or delete lines; they snap to zero crossings and every slice
   gets a short fade. Send the slices to the piano roll (C5 and up) or out to their own channels.
@@ -27,7 +25,8 @@ New:
 - Syrum gets a plugin window with four macro knobs (cutoff, resonance, wavetable position, reverb).
   "Open Syrum" in it takes you to the full editor.
 - File > New... has an Empty project (just the kit, nothing programmed).
-- Help pages for automation, chop, mic recording and export.
+- Help pages for automation, chop and export. The help is rewritten in plain sentences, and each page
+  numbers only the parts it explains.
 
 Changed:
 
@@ -65,6 +64,8 @@ Fixed:
 - Songs now remember their sounds relative to the `dsfl` folder, so a song made on one SD card plays on
   another (or on a flashcart). Songs saved with the old full paths find their sounds in the new place too.
 - When playlist clips overlap, each clip's name stops where the next clip starts instead of printing over it.
+- "16 steps", the page counter, the chord labels and the sampler's Chop button no longer touch the
+  buttons next to them.
 - Settings could show silly CPU numbers ("notes 10214%") for a moment when you opened it. Fixed.
 - Swapping the screens (tweak mode) no longer flashes a moment of old playlist under the transport bar.
 - Exporting an untitled song names the folder "Beat 1" (like Save does) instead of "My beat".

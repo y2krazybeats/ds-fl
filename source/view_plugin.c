@@ -257,7 +257,7 @@ void plugin_draw(App *a, Surf *s)
                 prev = y;
             }
         } else gfx_text_c(s, F_SMALL, COL_X, COL_W, py + ph / 2 - 5, "Open Syrum to shape the sound", C_TEXT_DIM);
-        gfx_text(s, F_SMALL, COL_X, py + ph, "MACROS: REC + move a knob = automation", C_TEXT_DIM);
+        gfx_text(s, F_SMALL, COL_X, py + ph, "Tap REC, then turn a macro to record it", C_TEXT_DIM);
         ui_deck(s, SYN_KY2);
     } else if (c->type == CH_DRAW) {
         for (int i = 0; i < 6; i++) ui_button(s, 4 + i * 41, BAR_Y, 40, 16, k_shape[i], 0);
@@ -289,22 +289,22 @@ void plugin_draw(App *a, Surf *s)
         wave_strip(a, s);
         uint32_t fr = audio_frames(a->sel), rate = audio_sample_rate(a->sel);
         static const char *k_chop[5] = { "Hits", "4", "8", "16", "Off" };
-        static const int k_cx[6] = { 30, 62, 86, 110, 136, 166 };
-        ui_button(s, 3, CHOP_Y, 26, 13, "Chop", 0);
+        static const int k_cx[6] = { 35, 65, 87, 109, 135, 165 };
+        ui_button(s, 3, CHOP_Y, 30, 13, "Chop", 0);
         for (int i = 0; i < 5; i++) ui_button(s, k_cx[i], CHOP_Y, k_cx[i + 1] - k_cx[i] - 2, 13, k_chop[i], 0);
         if (!slicer) gfx_blend(s, k_cx[4], CHOP_Y, 28, 13, C_WIN, 9);
         if (slicer) {
-            snprintf(t, sizeof(t), "%d SLICES", c->nSlices);
+            snprintf(t, sizeof(t), "%d slices", c->nSlices);
             gfx_text(s, F_BODY, 172, CHOP_Y, t, C_ACCENT);
-            gfx_text(s, F_SMALL, 172, CHOP_Y + 16, "Slide = hear slices", C_TEXT_DIM);
-            gfx_text(s, F_SMALL, 172, CHOP_Y + 28, "Drag line = move", C_TEXT_DIM);
-            gfx_text(s, F_SMALL, 172, CHOP_Y + 40, "Keys C5 up and", C_TEXT_DIM);
-            gfx_text(s, F_SMALL, 172, CHOP_Y + 52, "drum pads play", C_TEXT_DIM);
+            gfx_text(s, F_SMALL, 172, CHOP_Y + 16, "Slide to hear them", C_TEXT_DIM);
+            gfx_text(s, F_SMALL, 172, CHOP_Y + 28, "Drag a line to move", C_TEXT_DIM);
+            gfx_text(s, F_SMALL, 172, CHOP_Y + 40, "Play them from C5", C_TEXT_DIM);
+            gfx_text(s, F_SMALL, 172, CHOP_Y + 52, "up, or on the pads", C_TEXT_DIM);
         } else {
             int sync = c->srcBpm != 0;
-            gfx_text(s, F_SMALL, 168, BAR_Y + 66, "TEMPO SYNC", C_TEXT_DIM);
-            ui_button(s, 168, BAR_Y + 79, 84, 16, sync ? "ON - fits tempo" : "OFF", sync);
-            gfx_text(s, F_SMALL, 168, BAR_Y + 96, "LOOP BPM", C_TEXT_DIM);
+            gfx_text(s, F_SMALL, 168, BAR_Y + 66, "Tempo sync", C_TEXT_DIM);
+            ui_button(s, 168, BAR_Y + 79, 84, 16, sync ? "On" : "Off", sync);
+            gfx_text(s, F_SMALL, 168, BAR_Y + 96, "Loop BPM", C_TEXT_DIM);
             ui_button(s, 168, BAR_Y + 109, 16, 16, NULL, 0);
             gfx_tri(s, 173, BAR_Y + 113, 4, 7, 1, C_TEXT);
             gfx_round(s, 186, BAR_Y + 109, 48, 15, C_BORDER);
@@ -459,12 +459,12 @@ int plugin_touch(App *a, Input *in)
         return 0;
     }
     if (c->type == CH_SAMPLER || c->type == CH_SLICER) {
-        if (y >= CHOP_Y && y < CHOP_Y + 13 && x < 30) {
+        if (y >= CHOP_Y && y < CHOP_Y + 13 && x < 34) {
             chop_open(a);
             return 1;
         }
-        if (y >= CHOP_Y && y < CHOP_Y + 13 && x >= 30 && x < 166) {
-            static const int k_cx[6] = { 30, 62, 86, 110, 136, 166 }, mode[5] = { 0, 4, 8, 16, -1 };
+        if (y >= CHOP_Y && y < CHOP_Y + 13 && x >= 34 && x < 166) {
+            static const int k_cx[6] = { 35, 65, 87, 109, 135, 165 }, mode[5] = { 0, 4, 8, 16, -1 };
             int i = 0;
             while (i < 4 && x >= k_cx[i + 1]) i++;
             if (mode[i] < 0) {
