@@ -266,8 +266,35 @@ static void simplify(void)
     printf("  points outside the stroke are left alone\n");
 }
 
+static void syrum_targets(void)
+{
+    auto_init();
+    int ok = 0;
+    for (int id = 0; id < NP; id++)
+        if (auto_syrum_param(id) >= 0) ok++;
+    printf("  %d of %d Syrum parameters can be automated\n", ok, NP);
+    CHECK(ok > 40);
+    CHECK(auto_syrum_param(P_F_CUT) == P_SYR_CUT);
+    CHECK(auto_syrum_param(P_A_WT) == P_SYR_WT);
+    CHECK(auto_syrum_param(P_A_ON) < 0 && auto_syrum_param(P_F_TYPE) < 0 && auto_syrum_param(P_A_TBL) < 0 && auto_syrum_param(P_POLY) < 0);
+    int dr = auto_syrum_param(P_D_DRIVE), am = auto_syrum_param(P_E2_AMT);
+    CHECK(auto_syrum_id(dr) == P_D_DRIVE);
+    int lo, hi;
+    auto_range(am, &lo, &hi);
+    CHECK(lo == -64 && hi == 63);
+    printf("  lane names: %s, %s, %s\n", auto_param_name(dr), auto_param_name(am), auto_param_name(auto_syrum_param(P_L1_RATE)));
+    CHECK(strcmp(auto_param_name(auto_syrum_param(P_A_LVL)), auto_param_name(auto_syrum_param(P_B_LVL))) != 0);
+    static Project p;
+    engine_default_project(&p);
+    auto_write(&p, am, 0, -40);
+    CHECK(auto_read(&p, am, 0) == -40);
+    auto_write(&p, am, 0, 200);
+    CHECK(auto_read(&p, am, 0) == 63);
+}
+
 int main(void)
 {
+    syrum_targets();
     simplify();
     lanes();
     points();

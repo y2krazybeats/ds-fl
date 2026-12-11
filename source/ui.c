@@ -159,6 +159,13 @@ const char *ui_fit_name(const char *n, int w, char *out, int len)
         n = sp + 1;
         sp = strchr(n, ' ');
     }
+    if (sp && sp[1] && strspn(sp + 1, "0123456789") == strlen(sp + 1)) {
+        int l1 = (int)(sp - n);
+        for (int k1 = l1 < 3 ? l1 : 3; k1 >= 1; k1--) {
+            snprintf(out, len, "%.*s %s", k1, n, sp + 1);
+            if (gfx_text_w(F_SMALL, out) <= w) return out;
+        }
+    }
     if (sp && sp[1]) {
         int l1 = (int)(sp - n);
         for (int k1 = l1 < 3 ? l1 : 3, k2 = 3; k2 >= 1; k2--) {
@@ -1155,7 +1162,9 @@ int ui_draw(App *a)
         }
     }
 
-    int panelFull = a->dirtyTop && !(a->touchHeld && frame - lastPanel < 3);
+    static int lastSw = -1;
+    int panelFull = a->dirtyTop && (sw != lastSw || !(a->touchHeld && frame - lastPanel < 3));
+    if (panelFull) lastSw = sw;
     if (panelFull) {
         out |= pbit;
         if (sw) botFull = 1;

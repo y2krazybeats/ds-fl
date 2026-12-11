@@ -40,6 +40,7 @@ void syrum_ui_frame(const SyrInput *in);
 int syrum_host_load_user(SyrPatch *slots, int n);
 int syrum_host_save_user(const SyrPatch *slots, int n);
 int syrum_host_cpu(void);
+void syrum_host_edited(int id);
 void syrum_host_swap(int on);
 int syrum_host_drops(void);
 

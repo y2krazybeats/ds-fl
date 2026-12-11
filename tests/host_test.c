@@ -1,4 +1,6 @@
 #include "engine.h"
+#include "param_ids.h"
+#include "automation.h"
 #include "chop.h"
 #include "wav.h"
 #include "synthkit.h"
@@ -628,8 +630,23 @@ static void test_duplicate(void)
     printf("  duplicated pattern %d into %d with %d notes\n", 0, d, p.notesIn[d][1]);
 }
 
+static void test_syrum_lanes(void)
+{
+    static Project p;
+    engine_default_project(&p);
+    int sy = p.numChannels++;
+    p.ch[sy].type = CH_SYRUM;
+    int a = auto_add(&p, P_SYR_CUT, 0), b = auto_add(&p, P_CH_VOL, 0);
+    CHECK(a >= 0 && b >= 0 && p.ch[sy].type == CH_SYRUM);
+    engine_channel_delete(&p, sy);
+    CHECK(auto_find(&p, P_SYR_CUT, 0) < 0);
+    CHECK(auto_find(&p, P_CH_VOL, 0) >= 0);
+    printf("  deleting the Syrum channel removes its lanes, keeps the others\n");
+}
+
 int main(void)
 {
+    test_syrum_lanes();
     printf("duplicate pattern\n");
     test_duplicate();
     printf("sequencer\n");

@@ -8,7 +8,7 @@ elif [ ! -d "$SD/rompler/General MIDI" ] || [ "$FRESH" = 1 ]; then
   rm -rf "$SD" && mkdir -p "$SD/midi"
   gcc -O2 -Isource tools/sounds/adpcm_enc.c -o /tmp/adpcm_enc
   python3 tools/sounds/gm.py "${GM_SF2:-/usr/share/sounds/sf2/TimGM6mb.sf2}" "$SD" > /dev/null
-  gcc -std=gnu99 -O2 -Wno-format-truncation -Isource tests/midi_import_test.c source/midi_import.c source/browser.c source/engine.c source/automation.c source/project.c source/wav.c -lm -o /tmp/midi_import_test
+  gcc -std=gnu99 -O2 -Wno-format-truncation -Isource tests/midi_import_test.c source/midi_import.c source/browser.c source/engine.c source/automation.c source/syrum/params.c source/project.c source/wav.c -lm -o /tmp/midi_import_test
   /tmp/midi_import_test "$SD" > /dev/null
   cp /tmp/type0_test.mid "$SD/midi/Demo A.mid" && cp /tmp/type0_test.mid "$SD/midi/Demo B.mid"
   mkdir -p "$SD/kits" && cp -r assets/kit "$SD/" && cp -r assets/kits/. "$SD/kits/"

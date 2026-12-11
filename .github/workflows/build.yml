@@ -28,14 +28,14 @@ jobs:
       - name: Unit tests
         working-directory: tests
         run: |
-          gcc -std=gnu99 -O2 -I../source host_test.c ../source/engine.c ../source/automation.c ../source/wav.c ../source/synthkit.c ../source/project.c ../source/chop.c -lm -o host_test && ./host_test
-          gcc -std=gnu99 -O2 -I../source mixer_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c -lm -o mixer_test && ./mixer_test
-          gcc -std=gnu99 -O2 -I../source web_test.c ../source/web.c ../source/midi.c ../source/engine.c ../source/automation.c ../source/project.c -lm -o web_test && ./web_test
-          gcc -std=gnu99 -O2 -I../source midi_import_test.c ../source/midi_import.c ../source/browser.c ../source/engine.c ../source/automation.c ../source/project.c ../source/wav.c -lm -o midi_import_test && ./midi_import_test ../library
-          gcc -std=gnu99 -O2 -I../source bank_check.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/wav.c -lm -o bank_check && ./bank_check ../library
+          gcc -std=gnu99 -O2 -I../source host_test.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/wav.c ../source/synthkit.c ../source/project.c ../source/chop.c -lm -o host_test && ./host_test
+          gcc -std=gnu99 -O2 -I../source mixer_test.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c -lm -o mixer_test && ./mixer_test
+          gcc -std=gnu99 -O2 -I../source web_test.c ../source/web.c ../source/midi.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/project.c -lm -o web_test && ./web_test
+          gcc -std=gnu99 -O2 -I../source midi_import_test.c ../source/midi_import.c ../source/browser.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/project.c ../source/wav.c -lm -o midi_import_test && ./midi_import_test ../library
+          gcc -std=gnu99 -O2 -I../source bank_check.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/wav.c -lm -o bank_check && ./bank_check ../library
           node sf2_convert_test.js /tmp/sf2bank /usr/share/sounds/sf2/TimGM6mb.sf2 && ./bank_check /tmp/sf2bank
           gcc -std=gnu99 -O2 -I../source kit_test.c ../source/browser.c -o kit_test && ./kit_test
-          gcc -std=gnu99 -O2 -I../source auto_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/instr.c -lm -o auto_test && ./auto_test
+          gcc -std=gnu99 -O2 -I../source auto_test.c ../source/engine.c ../source/automation.c ../source/syrum/params.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/instr.c -lm -o auto_test && ./auto_test
           gcc -std=gnu99 -O2 -I../source syrum_test.c ../source/engine.c ../source/automation.c ../source/mixer.c ../source/synthkit.c ../source/project.c ../source/export.c ../source/instr.c ../source/syrum/synth.c ../source/syrum/presets.c ../source/syrum/params.c -lm -o syrum_test && ./syrum_test
       - name: Screen tour and UI audit
         run: |

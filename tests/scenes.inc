@@ -706,6 +706,365 @@ static void scene_syrumwifi(void)
     wait_f(30);
 }
 
+static void scene_syrrec(void)
+{
+    tp(DK(1));
+    wait_f(10);
+    vstart();
+    tp(80, 156);
+    wait_f(30);
+    tp(100, 155);
+    wait_f(40);
+    key(KEY_Y);
+    wait_f(20);
+    for (int st = 0; st < 16; st += 2) tp(105 + st * 9 + 4, 134);
+    hold_at(75, 134, 32);
+    wait_f(10);
+    tp(80, 71);
+    wait_f(30);
+    snap("plugin_window");
+    tp(205, 46);
+    wait_f(40);
+    snap("editor");
+    tp(117, 15);
+    wait_f(20);
+    snap("filter_page");
+    press(T, KEY_R);
+    press(T + 1, KEY_R | KEY_START);
+    T += 4;
+    wait_f(60);
+    snap("rec_on");
+    {
+        static const int p[] = { 32, 75, 32, 30, 32, 110, 32, 60 };
+        path(p, 4, 30);
+    }
+    wait_f(20);
+    snap("cut_recorded");
+    tp(202, 15);
+    wait_f(20);
+    {
+        static const int p[] = { 75, 75, 75, 35, 75, 100 };
+        path(p, 3, 30);
+    }
+    wait_f(30);
+    snap("fx_recorded");
+    wait_f(200);
+    key(KEY_Y);
+    wait_f(20);
+    key(KEY_START);
+    wait_f(10);
+    tp(DK(0));
+    wait_f(30);
+    snap("lanes");
+    key(KEY_START);
+    wait_f(240);
+    snap("playback");
+    key(KEY_START);
+}
+
+static void scene_bigbeat(void)
+{
+    sim_live_export = 1;
+    tp(8, 8);
+    tp(44, 7);
+    tp(136, 159);
+    wait_f(6);
+    tp(100, 34 + 2 * 14 + 7);
+    tp(200, 159);
+    wait_f(40);
+    vstart();
+    snap("empty");
+    tp(DK(5));
+    wait_f(30);
+    key(KEY_A);
+    wait_f(40);
+    snap("kit_folder");
+    tp(128, 17 + 10 * 14 + 7);
+    wait_f(40);
+    tp(DK(1));
+    wait_f(30);
+    snap("kit_in_rack");
+    steps(8, 0, "x.....x...x.....");
+    steps(8, 1, "....x.......x...");
+    key(KEY_START);
+    wait_f(30);
+    steps(8, 2, "x.x.x.x.x.r.x.xr");
+    steps(8, 4, "...x......x..x..");
+    steps(8, 5, "x.....x...x.....");
+    steps(8, 6, "......x.......x.");
+    wait_f(60);
+    snap("drums");
+    drg(168, 7, 196, 7, 30);
+    wait_f(90);
+    snap("swing");
+    drg(75, 150, 75, 110, 20);
+    wait_f(20);
+    snap("scrolled");
+    tp(80, 161);
+    wait_f(30);
+    snap("add_menu");
+    tp(100, 151);
+    wait_f(60);
+    snap("syrum");
+    key(KEY_Y);
+    wait_f(30);
+    tp(DK(2));
+    wait_f(30);
+    {
+        static const int cx[4] = { 0, 4, 8, 12 }, cy[4][3] = { { 5, 7, 9 }, { 6, 8, 10 }, { 4, 6, 8 }, { 7, 9, 11 } };
+        for (int i = 0; i < 4; i++)
+            for (int k = 0; k < 3; k++) {
+                tp(24 + 14 * cx[i] + 3, 26 + 8 * cy[i][k] + 3);
+                wait_f(6);
+            }
+    }
+    wait_f(120);
+    snap("chords");
+    tp(DK(1));
+    wait_f(30);
+    snap("rack9");
+    tp(75, 142);
+    wait_f(10);
+    tp(DK(5));
+    wait_f(20);
+    tp(184, 7);
+    wait_f(20);
+    snap("samples");
+    tp(60, 20);
+    wait_f(30);
+    tp(60, 20);
+    wait_f(40);
+    snap("loop_loaded");
+    tp(DK(1));
+    wait_f(20);
+    hold_at(75, 142, 32);
+    wait_f(10);
+    snap("loop_menu");
+    tp(80, 137);
+    wait_f(40);
+    tp(144, 25);
+    wait_f(40);
+    snap("chop_hits");
+    tp(60, 159);
+    wait_f(40);
+    snap("sliced");
+    tp(DK(0));
+    wait_f(20);
+    tp(42 + 5, 27 + 18 + 5);
+    wait_f(6);
+    tp(42 + 19 * 4 + 5, 27 + 18 + 5);
+    wait_f(20);
+    snap("loop_placed");
+    tp(DK(1));
+    wait_f(10);
+    tp(50, 7);
+    wait_f(20);
+    snap("pat_menu");
+    tp(60, 21);
+    wait_f(20);
+    tp(DK(0));
+    wait_f(20);
+    for (int b = 0; b < 4; b++) {
+        tp(42 + 19 * b + 5, 32);
+        wait_f(6);
+    }
+    tp(DK(1));
+    wait_f(10);
+    tp(50, 7);
+    wait_f(20);
+    tp(80, 63);
+    wait_f(30);
+    snap("beat2");
+    steps(8, 2, "............rrrr");
+    steps(8, 4, "x.....x...x.....");
+    steps(8, 1, ".x.x.x.x.x.x.x.x");
+    wait_f(30);
+    snap("beat2_edited");
+    tp(DK(0));
+    wait_f(20);
+    for (int b = 4; b < 8; b++) {
+        tp(42 + 19 * b + 5, 32);
+        wait_f(6);
+    }
+    wait_f(20);
+    snap("arranged");
+    tp(113, 8);
+    tp(42 + 19 * 6 + 2, 50);
+    wait_f(30);
+    snap("cut");
+    tp(68, 8);
+    tp(42 + 19 * 7 + 5, 50);
+    wait_f(20);
+    tp(42 + 19 * 8 + 5, 50);
+    wait_f(30);
+    snap("cut_copied");
+    tp(DK(1));
+    wait_f(10);
+    drg(75, 150, 75, 100, 20);
+    wait_f(20);
+    snap("rack_bottom");
+    tp(80, 161);
+    wait_f(30);
+    tp(100, 165);
+    wait_f(30);
+    snap("mic");
+    tp(128, 96);
+    wait_f(360);
+    tp(128, 96);
+    wait_f(30);
+    tp(90, 122);
+    wait_f(20);
+    snap("take");
+    tp(212, 122);
+    wait_f(40);
+    snap("take_saved");
+    tp(105 + 0 * 9 + 4, 161);
+    tp(105 + 8 * 9 + 4, 161);
+    wait_f(20);
+    hold_at(75, 142, 32);
+    wait_f(10);
+    tp(80, 67);
+    wait_f(30);
+    tp(205, 46);
+    wait_f(40);
+    tp(117, 15);
+    wait_f(20);
+    press(T, KEY_R);
+    press(T + 1, KEY_R | KEY_START);
+    T += 4;
+    wait_f(30);
+    snap("syrum_rec");
+    {
+        static const int p[] = { 32, 80, 32, 120, 32, 120, 32, 95, 32, 70, 32, 45, 32, 35 };
+        path(p, 7, 90);
+    }
+    snap("cut_sweep");
+    tp(202, 15);
+    wait_f(20);
+    tp(30, 29);
+    wait_f(10);
+    {
+        static const int p[] = { 75, 80, 75, 55, 75, 40, 75, 70, 75, 95 };
+        path(p, 5, 70);
+    }
+    snap("drive_sweep");
+    wait_f(300);
+    key(KEY_Y);
+    wait_f(20);
+    key(KEY_START);
+    wait_f(10);
+    tp(DK(0));
+    wait_f(30);
+    snap("lanes");
+    drg(42 + 19 * 8 + 2, 130, 42 + 19 * 10 - 2, 104, 40);
+    wait_f(20);
+    snap("drawn");
+    tp(DK(4));
+    wait_f(20);
+    tp(2 + 1 * 28 + 10, 60);
+    wait_f(10);
+    tp(236, 182);
+    wait_f(20);
+    tp(234, 27);
+    wait_f(10);
+    {
+        static const int p[] = { 25, 140, 25, 120, 25, 140, 25, 100, 25, 140 };
+        path(p, 5, 90);
+    }
+    tp(234, 27);
+    key(KEY_START);
+    tp(236, 182);
+    wait_f(20);
+    snap("mixer_rec");
+    tp(DK(0));
+    wait_f(20);
+    snap("all_lanes");
+    key(KEY_START);
+    wait_f(900);
+    snap("song_mid");
+    press(T, KEY_LID);
+    T += 4;
+    wait_f(30);
+    snap("lid");
+    key(KEY_START);
+    wait_f(900);
+    snap("song_end");
+    key(KEY_START);
+    wait_f(10);
+    key(KEY_L | KEY_X);
+    wait_f(30);
+    snap("export_menu");
+    tp(128, 68);
+    wait_f(400);
+    snap("exported");
+    key(KEY_B);
+    wait_f(10);
+    key(KEY_L | KEY_START);
+    wait_f(60);
+    snap("saved");
+}
+
+static void scene_c_moved(void)
+{
+    wait_f(30);
+    open_menu_tab(0);
+    wait_f(10);
+    tp(60, 40);
+    wait_f(4);
+    tp(60, 40);
+    wait_f(60);
+    snap("moved_rack");
+    key(KEY_START);
+    wait_f(240);
+    snap("moved_playing");
+    key(KEY_START);
+    wait_f(10);
+}
+
+static void scene_c_odd(void)
+{
+    scene_bigbeat();
+    tp(DK(1));
+    wait_f(20);
+    snap("odd_rack");
+    hold_at(75, 142, 32);
+    wait_f(10);
+    snap("odd_menu");
+    tp(80, 137);
+    wait_f(30);
+    snap("odd_chop_syrum");
+    key(KEY_B);
+    wait_f(20);
+    tp(DK(1));
+    wait_f(10);
+    hold_at(75, 142, 32);
+    tp(80, 95);
+    wait_f(30);
+    snap("odd_dup_syrum");
+    hold_at(75, 142, 32);
+    tp(80, 109);
+    wait_f(200);
+    snap("odd_render");
+    hold_at(75, 142, 32);
+    wait_f(10);
+    snap("odd_menu_after_render");
+    tp(80, 109);
+    wait_f(60);
+    snap("odd_unrendered");
+    tp(DK(1));
+    hold_at(75, 142, 32);
+    tp(80, 165);
+    wait_f(30);
+    snap("odd_deleted");
+    tp(DK(0));
+    wait_f(30);
+    snap("odd_lanes_after_delete");
+    key(KEY_START);
+    wait_f(200);
+    snap("odd_playing");
+    key(KEY_START);
+}
+
 static void scene(const char *name)
 {
     T = O + 10;
@@ -729,6 +1088,10 @@ static void scene(const char *name)
     else if (!strcmp(name, "c_reclid")) scene_c_reclid();
     else if (!strcmp(name, "c_fresh")) scene_c_fresh();
     else if (!strcmp(name, "menus")) scene_menus();
+    else if (!strcmp(name, "syrrec")) scene_syrrec();
+    else if (!strcmp(name, "bigbeat")) scene_bigbeat();
+    else if (!strcmp(name, "c_odd")) scene_c_odd();
+    else if (!strcmp(name, "c_moved")) scene_c_moved();
     else if (!strcmp(name, "syrumwifi")) scene_syrumwifi();
     stopAt = T + 2;
     if (getenv("FUZZ")) {
@@ -736,5 +1099,11 @@ static void scene(const char *name)
         s_fuzzFrom = T;
         stopAt = T + (getenv("FUZZ_FRAMES") ? atol(getenv("FUZZ_FRAMES")) : 8000);
         shot(stopAt - 1, "zz_end");
+    }
+    if (getenv("SHOT_AT")) {
+        shot(atol(getenv("SHOT_AT")), "zz_at");
+        shot(atol(getenv("SHOT_AT")) + 1, "zz_at1");
+        shot(atol(getenv("SHOT_AT")) + 3, "zz_at3");
+        shot(atol(getenv("SHOT_AT")) + 20, "zz_at20");
     }
 }

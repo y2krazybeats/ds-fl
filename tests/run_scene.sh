@@ -25,6 +25,7 @@ if [ ! -d "$LOOSE" ]; then
   cp "$V2/16 FX - Crunked.wav" "$LOOSE/FX/Crunked.wav"
 fi
 rm -rf /tmp/simsd && mkdir -p /tmp/simsd && cp -r "$BASE/dsfl" /tmp/simsd/dsfl
+[ -n "$PRELOAD" ] && cp -r "$PRELOAD"/. /tmp/simsd/dsfl/
 mkdir -p /tmp/sim && rm -f /tmp/sim/*
 sed -i "s/^skin=.*/skin=${SKIN:-0}/" /tmp/simsd/dsfl/settings.txt
 SCENE="$NAME" timeout 900 /tmp/simbin > /tmp/sim/log.txt 2>&1 || true

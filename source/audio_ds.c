@@ -986,6 +986,18 @@ int audio_load_wav(int ch, const char *path, char *err, int errLen)
     if (path[0] != '/' && !strchr(path, ':')) {
         snprintf(full, sizeof(full), "%s/%s", storage_root(), path);
         path = full;
+    } else {
+        const char *in = strstr(path, "/dsfl/");
+        FILE *f = in ? NULL : fopen(path, "rb");
+        if (f) fclose(f);
+        else if (in) {
+            snprintf(full, sizeof(full), "%s/%s", storage_root(), in + 6);
+            f = fopen(full, "rb");
+            if (f) {
+                fclose(f);
+                path = full;
+            }
+        }
     }
     Slot *s = &s_slot[ch];
     uint32_t need = 0, rate = 0;

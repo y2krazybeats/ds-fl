@@ -2,6 +2,7 @@
 #define DSFL_PARAM_IDS_H
 
 #include "engine.h"
+#include "syrum/synth.h"
 
 typedef enum {
     P_BPM = 0,
@@ -38,7 +39,10 @@ typedef enum {
     P_SYR_RES,
     P_SYR_WT,
     P_SYR_VERB,
-    P_COUNT
+    P_SYR_X0,
+    P_COUNT = P_SYR_X0 + NP
 } Param;
+
+_Static_assert(P_COUNT < 256, "automation lanes store the parameter in a byte");
 
 #endif

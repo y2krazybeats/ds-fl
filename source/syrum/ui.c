@@ -1313,6 +1313,7 @@ static void set_param(int id, int v)
     }
     PT[id] = (int8_t)v;
     syrum_changed(id);
+    syrum_host_edited(id);
 }
 
 static void enter_draw(int osc)
@@ -1764,10 +1765,19 @@ void syrum_ui_frame(const SyrInput *in)
         s_draw = 0;
         s_botFull = 1;
     }
+    static int rHeld, rCombo;
     if (in->down & K_R) {
-        s_page = (s_page + 1) % NPAGES;
-        s_draw = 0;
-        s_botFull = 1;
+        rHeld = 1;
+        rCombo = 0;
+    }
+    if (rHeld && (in->held & ~K_R)) rCombo = 1;
+    if (rHeld && !(in->held & K_R)) {
+        rHeld = 0;
+        if (!rCombo) {
+            s_page = (s_page + 1) % NPAGES;
+            s_draw = 0;
+            s_botFull = 1;
+        }
     }
     if (in->down & K_START) {
         s_chords = !s_chords;

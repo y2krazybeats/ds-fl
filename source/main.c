@@ -12,6 +12,7 @@
 #include "project.h"
 #include "storage.h"
 #include "ui.h"
+#include "automation.h"
 #include "views.h"
 #include "wav.h"
 #include "instr.h"
@@ -20,6 +21,7 @@
 #include "web.h"
 #include "midi_import.h"
 #include "history.h"
+#include "syrum/ui.h"
 #include "syrum_host.h"
 
 static App s_app;
@@ -386,7 +388,10 @@ int act_load_sample(App *a, int ch, const char *path)
         audio_setup_channel(ch, err, sizeof(err));
     }
     if (audio_load_wav(ch, path, err, sizeof(err))) {
-        snprintf(a->proj.ch[ch].samplePath, DSFL_PATH_MAX, "%s", path);
+        const char *root = storage_root();
+        size_t rl = strlen(root);
+        const char *keep = (!strncmp(path, root, rl) && path[rl] == '/') ? path + rl + 1 : path;
+        snprintf(a->proj.ch[ch].samplePath, DSFL_PATH_MAX, "%s", keep);
         const char *bn = strrchr(path, '/');
         bn = bn ? bn + 1 : path;
         const char *st = bn;
@@ -563,8 +568,11 @@ void act_set_preset(App *a, int ch, int preset)
 int act_import_audio(App *a, const char *path)
 {
     Project *p = &a->proj;
+    const char *root = storage_root();
+    size_t rl = strlen(root);
+    const char *rel = (!strncmp(path, root, rl) && path[rl] == '/') ? path + rl + 1 : path;
     for (int ch = 0; ch < p->numChannels; ch++)
-        if (p->ch[ch].type == CH_SAMPLER && !strcmp(p->ch[ch].samplePath, path)) return ch;
+        if (p->ch[ch].type == CH_SAMPLER && (!strcmp(p->ch[ch].samplePath, path) || !strcmp(p->ch[ch].samplePath, rel))) return ch;
     int ch = act_add_channel(a, CH_SAMPLER, KIT_NONE);
     if (ch < 0) return -1;
     p->ch[ch].mixTrack = 5;
@@ -939,6 +947,7 @@ int main(int argc, char **argv)
     (void)argv;
     defaultExceptionHandler();
     disableSleep();
+    auto_init();
     if (isDSiMode()) setCpuClock(true);
 
     App *a = &s_app;
@@ -1081,10 +1090,17 @@ int main(int argc, char **argv)
         }
         if (syrum_edit_active()) {
             a->frameNo++;
+            a->touchHeld = in.touching;
+            if ((in.down & KEY_START) && (in.held & KEY_R)) {
+                in.down &= ~KEY_START;
+                autorec_toggle(a);
+                syrum_ui_toast(a->autoRec ? "REC on: twist a knob" : "REC off");
+            }
             if (in.down & KEY_START) act_play_toggle(a);
             if (in.down & KEY_Y) syrum_edit_close(a);
             else syrum_edit_frame(a, &in);
             poll_audio(a, frame);
+            autorec_tick(a);
             history_autosave_tick(a, in.touching);
             if (!syrum_edit_active()) {
                 int drawn = ui_draw(a);

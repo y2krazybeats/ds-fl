@@ -338,11 +338,28 @@ void pl_draw(App *a, Surf *s)
         }
     }
 
+    static uint16_t ord[DSFL_MAX_CLIPS];
+    int nOrd = 0;
     for (int i = 0; i < DSFL_MAX_CLIPS; i++) {
         const Clip *c = &p->clips[i];
-        if (!c->used) continue;
+        if (!c->used || !trk_vis(a, c->track)) continue;
+        if (c->bar + engine_clip_bars(p, c) <= a->plScroll || c->bar >= a->plScroll + VIS_BARS) continue;
+        int k = nOrd++;
+        while (k > 0 && p->clips[ord[k - 1]].bar > c->bar) {
+            ord[k] = ord[k - 1];
+            k--;
+        }
+        ord[k] = (uint16_t)i;
+    }
+    for (int oi = 0; oi < nOrd; oi++) {
+        int i = ord[oi];
+        const Clip *c = &p->clips[i];
         int bars = engine_clip_bars(p, c);
-        if (c->bar + bars <= a->plScroll || c->bar >= a->plScroll + VIS_BARS || !trk_vis(a, c->track)) continue;
+        int lblEnd = c->bar + bars;
+        for (int oj = oi + 1; oj < nOrd; oj++) {
+            const Clip *o = &p->clips[ord[oj]];
+            if (o->track == c->track && o->bar < lblEnd) lblEnd = o->bar;
+        }
         int x = bar_x(a, c->bar), w = bars * BAR_W - 1, y = trk_y(a, c->track) + 1;
         int barOff = 0;
         if (x < HDR_W) {
@@ -357,9 +374,11 @@ void pl_draw(App *a, Surf *s)
         gfx_round(s, x, y, w, TRK_H - 2, gfx_mix(pc, C_BORDER, 9));
         gfx_fill(s, x + 1, y + 1, w - 2, TRK_H - 4, gfx_mix(pc, HEXC(0x1A1F22), 8));
         gfx_fill(s, x + 1, y + 1, w - 2, 6, pc);
-        if (w >= 14) {
+        int lw = bar_x(a, lblEnd) - x - 1;
+        if (lw > w) lw = w;
+        if (lw >= 14) {
             char cn[16];
-            gfx_text(s, F_SMALL, x + 2, y - 2, ui_fit_name(cau ? p->ch[c->pat].name : p->pat[c->pat].name, w - 4, cn, sizeof(cn)),
+            gfx_text(s, F_SMALL, x + 2, y - 2, ui_fit_name(cau ? p->ch[c->pat].name : p->pat[c->pat].name, lw - 4, cn, sizeof(cn)),
                     HEXC(0xFFFFFF));
         }
         if (cau) {
@@ -402,6 +421,10 @@ void pl_draw(App *a, Surf *s)
         if (gy > trk_y(a, DSFL_PL_TRACKS - 1) + 1) gy = trk_y(a, DSFL_PL_TRACKS - 1) + 1;
         int cx0 = gx < HDR_W ? HDR_W : gx, cx1 = gx + w > GW ? GW : gx + w;
         if (cx1 > cx0) {
+#ifdef DSFL_SIM
+            extern void sim_overlay(const Surf *, int, int, int, int);
+            sim_overlay(s, cx0, gy, cx1 - cx0, TRK_H - 2);
+#endif
             Col pc = (c->flags & CLIP_AUDIO) ? C_AUDIO : PAT_COL(p->pat[c->pat].color);
             gfx_fill(s, cx0, gy, cx1 - cx0, TRK_H - 2, gfx_mix(C_PL_BG, pc, 9));
             gfx_fill(s, cx0, gy, cx1 - cx0, 5, pc);

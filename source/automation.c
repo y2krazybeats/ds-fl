@@ -2,6 +2,7 @@
 #include "param_ids.h"
 #include "syrum/synth.h"
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 volatile uint8_t g_autoHold;
@@ -53,11 +54,70 @@ static const AutoDef k_defs[] = {
 };
 #define N_DEFS ((int)(sizeof(k_defs) / sizeof(k_defs[0])))
 
+static AutoDef k_syr[NP];
+static char k_syrName[NP][12];
+static uint8_t k_syrOk[NP];
+static int k_syrReady;
+
+static int syr_section(int id, const char **pre)
+{
+    if (id < P_B_ON) *pre = "A ";
+    else if (id < P_F_ON) *pre = "B ";
+    else if (id < P_E1_A) *pre = "F ";
+    else if (id < P_E2_A) *pre = "E1 ";
+    else if (id < P_L1_SHAPE) *pre = "E2 ";
+    else if (id < P_L2_SHAPE) *pre = "L1 ";
+    else if (id < P_D_MODE) *pre = "L2 ";
+    else if (id < P_DL_TIME) *pre = "D ";
+    else if (id < P_RV_SIZE) *pre = "DL ";
+    else if (id < P_POLY) *pre = "RV ";
+    else *pre = "";
+    return 1;
+}
+
+void auto_init(void)
+{
+    if (k_syrReady) return;
+    for (int id = 0; id < NP; id++) {
+        const SyrParamInfo *s = &g_syrParams[id];
+        k_syrOk[id] = s->fmt != PF_LIST && s->fmt != PF_ONOFF && id != P_POLY && id != P_A_TBL && id != P_B_TBL;
+        const char *pre;
+        syr_section(id, &pre);
+        static const char *const k_short[][2] = { { "CUTOFF", "CUT" }, { "ATTACK", "ATK" }, { "DECAY", "DEC" }, { "SUSTAIN", "SUS" },
+            { "RELEASE", "REL" }, { "AMOUNT", "AMT" }, { "FEEDBK", "FDBK" }, { "DETUNE", "DET" }, { "BLEND", "BLND" }, { "LEVEL", "LVL" },
+            { "PHASE", "PHS" }, { "DEPTH", "DPTH" }, { "DRIVE", "DRV" }, { "WIDTH", "WID" }, { "MASTER", "VOL" }, { "GLIDE", "GLID" },
+            { "VOICES", "VOX" }, { "UNISON", "UNI" }, { "WT POS", "WT" } };
+        const char *src = s->label;
+        for (size_t k = 0; k < sizeof(k_short) / sizeof(k_short[0]); k++)
+            if (!strcmp(src, k_short[k][0])) src = k_short[k][1];
+        char lab[8];
+        snprintf(lab, sizeof(lab), "%.5s", src);
+        snprintf(k_syrName[id], sizeof(k_syrName[id]), "%s%s", pre, lab);
+        k_syr[id] = (AutoDef){ (uint8_t)(P_SYR_X0 + id), s->min, (uint8_t)s->max, K_GLOBAL, k_syrName[id] };
+    }
+    k_syrReady = 1;
+}
+
 static const AutoDef *def_of(int param)
 {
+    if (param >= P_SYR_X0 && param < P_SYR_X0 + NP) {
+        if (!k_syrReady) auto_init();
+        return k_syrOk[param - P_SYR_X0] ? &k_syr[param - P_SYR_X0] : NULL;
+    }
     for (int i = 0; i < N_DEFS; i++)
         if (k_defs[i].param == param) return &k_defs[i];
     return NULL;
+}
+
+int auto_syrum_param(int id)
+{
+    switch (id) {
+    case P_F_CUT: return P_SYR_CUT;
+    case P_F_RES: return P_SYR_RES;
+    case P_A_WT: return P_SYR_WT;
+    case P_RV_MIX: return P_SYR_VERB;
+    default: return id >= 0 && id < NP && def_of(P_SYR_X0 + id) ? P_SYR_X0 + id : -1;
+    }
 }
 
 int auto_param_ok(int param) { return def_of(param) != NULL; }
@@ -90,7 +150,7 @@ int auto_syrum_id(int param)
     case P_SYR_RES: return P_F_RES;
     case P_SYR_WT: return P_A_WT;
     case P_SYR_VERB: return P_RV_MIX;
-    default: return -1;
+    default: return param >= P_SYR_X0 && param < P_SYR_X0 + NP ? param - P_SYR_X0 : -1;
     }
 }
 

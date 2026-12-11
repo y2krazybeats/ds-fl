@@ -280,6 +280,7 @@ int engine_channel_delete(Project *p, int ch)
         if (t->duckSrc == ch + 1) t->duckSrc = 0;
         else if (t->duckSrc > ch + 1) t->duckSrc--;
     }
+    int wasSyrum = p->ch[ch].type == CH_SYRUM;
     auto_channel_deleted(p, ch);
     for (int c = ch; c < DSFL_CHANNELS - 1; c++) {
         p->ch[c] = p->ch[c + 1];
@@ -288,6 +289,11 @@ int engine_channel_delete(Project *p, int ch)
     engine_init_channel(&p->ch[DSFL_CHANNELS - 1], DSFL_CHANNELS - 1);
     for (int pt = 0; pt < DSFL_PATTERNS; pt++) engine_clear_channel(p, pt, DSFL_CHANNELS - 1);
     p->numChannels--;
+    int syrumLeft = 0;
+    for (int c = 0; c < p->numChannels; c++) syrumLeft |= p->ch[c].type == CH_SYRUM;
+    if (wasSyrum && !syrumLeft)
+        for (int i = DSFL_AUTO_LANES - 1; i >= 0; i--)
+            if (p->lane[i].used && auto_syrum_id(p->lane[i].param) >= 0) auto_remove(p, i);
     engine_rebuild_cache(p);
     return 1;
 }

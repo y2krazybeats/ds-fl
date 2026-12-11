@@ -372,7 +372,7 @@ static void ov_log(const TxtBox *b, const char *t, int x, int y)
         if (!strcmp(s_ovSeen[i], key)) return;
     if (s_ovSeenN < 400) snprintf(s_ovSeen[s_ovSeenN++], 96, "%s", key);
     if (!s_ovLog) s_ovLog = fopen("/tmp/sim/overlap.txt", "w");
-    fprintf(s_ovLog, "%s|%s %d,%d|%s %d,%d\n", next_shot_name(), b->t, b->x, b->y, t, x, y);
+    fprintf(s_ovLog, "%s|%s %d,%d|%s %d,%d|f%ld\n", next_shot_name(), b->t, b->x, b->y, t, x, y, frame);
     fflush(s_ovLog);
 }
 static void add_box(const void *s, int x, int y, int w, int h, const char *t, int obj)

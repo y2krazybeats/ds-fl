@@ -17,6 +17,8 @@ const char *auto_param_name(int param);
 int auto_read(const Project *p, int param, int idx);
 void auto_write(Project *p, int param, int idx, int v);
 int auto_syrum_id(int param);
+int auto_syrum_param(int id);
+void auto_init(void);
 
 int auto_find(const Project *p, int param, int idx);
 int auto_count(const Project *p);

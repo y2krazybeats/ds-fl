@@ -73,6 +73,7 @@ void export_open(App *a)
         return;
     }
     if (a->tr.playing) audio_stop();
+    if (!a->proj.name[0]) snprintf(a->proj.name, sizeof(a->proj.name), "Beat %d", (act_song_count() + 1) % 1000);
     a->expOpen = 1;
     a->fileOpen = 0;
     a->dd = 0;

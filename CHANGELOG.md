@@ -9,8 +9,9 @@ New:
 
 - Automation. In tweak mode tap REC and move a knob while the song plays. Each knob you move gets its own
   lane under the playlist (up to 8 a beat). Draw on a lane, drag the points, and Y deletes the one you picked.
-  Works on channel volume, pan, pitch, the synth knobs, mixer volume, pan, EQ and sends, swing and the
-  new Syrum macros.
+  Works on channel volume, pan, pitch, the synth knobs, mixer volume, pan, EQ and sends, swing, the
+  new Syrum macros and almost every knob inside Syrum (filter, envelopes, LFOs, distortion, delay,
+  reverb, oscillators). In Syrum, R+START turns REC on.
 - Export to the SD card: L+X (or File > Export) gives you Mix, Stems (one WAV per mixer track) and MIDI, for
   the whole song or just the pattern. Everything lands in `dsfl/exports/<song name>/`, nothing gets
   overwritten, there's a progress bar with Cancel, and it checks the card has room first.
@@ -61,6 +62,13 @@ Fixed:
   on the playlist no longer shows its name on top of other clips' names.
 - The sampler shows "-" for the loop BPM when it can't tell, instead of 0.
 - Closing the lid while the Wi-Fi page is open keeps the transfer going instead of pausing.
+- Songs now remember their sounds relative to the `dsfl` folder, so a song made on one SD card plays on
+  another (or on a flashcart). Songs saved with the old full paths find their sounds in the new place too.
+- When playlist clips overlap, each clip's name stops where the next clip starts instead of printing over it.
+- Swapping the screens (tweak mode) no longer flashes a moment of old playlist under the transport bar.
+- Exporting an untitled song names the folder "Beat 1" (like Save does) instead of "My beat".
+- Deleting the Syrum channel removes its automation lanes.
+- Short track names with a number keep the number ("Lo 15" instead of "Loo 1").
 - The README has a section for the white screen some DSi owners get at start, and a table of where
   DS-FL runs.
 

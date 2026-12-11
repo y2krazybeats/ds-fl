@@ -20,6 +20,7 @@ _Static_assert(sizeof(SyrPatch) <= DSFL_SYR_BYTES, "Syrum patch does not fit the
 #define USER_MAGIC 0x31435657u
 
 static int s_ready, s_edit, s_skin, s_cpu;
+static App *s_app;
 static uint32_t s_rate, s_tail;
 
 void syrum_lock(void) { app_lock(); }
@@ -164,6 +165,21 @@ void syrum_host_sync(Project *p)
 
 int syrum_edit_active(void) { return s_edit; }
 
+void syrum_host_edited(int id)
+{
+    int prm = auto_syrum_param(id);
+    if (!s_app || prm < 0) return;
+    app_lock();
+    ((SyrPatch *)s_app->proj.syrum)->p[id] = syrum_patch()->p[id];
+    app_unlock();
+    autorec_value(s_app, prm);
+    if (s_app->autoRec && s_app->tr.playing) {
+        char t[24];
+        snprintf(t, sizeof(t), "REC %s", auto_param_name(prm));
+        syrum_ui_toast(t);
+    }
+}
+
 void syrum_edit_open(App *a)
 {
     if (!s_ready) return;
@@ -171,6 +187,7 @@ void syrum_edit_open(App *a)
     history_checkpoint(a);
     s_skin = skin_get();
     skin_set(SKIN_CLASSIC);
+    s_app = a;
     s_edit = 1;
     syrum_ui_open();
     syrum_ui_toast("Y: back to DS-FL");
@@ -208,7 +225,7 @@ static int keys_of(int k)
 
 void syrum_edit_frame(App *a, const Input *in)
 {
-    SyrInput si = { keys_of(in->down), keys_of(in->held), in->touching, in->tx, in->ty };
+    SyrInput si = { keys_of(in->down), keys_of(in->held) | ((in->held & KEY_START) ? K_START : 0), in->touching, in->tx, in->ty };
     syrum_ui_frame(&si);
     memcpy(a->proj.syrum, syrum_patch(), sizeof(SyrPatch));
     for (int k = 0; k < 2; k++) {
