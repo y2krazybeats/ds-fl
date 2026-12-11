@@ -382,8 +382,8 @@ static void add_box(const void *s, int x, int y, int w, int h, const char *t, in
         TxtBox *b = &s_tb[i];
         if (b->s != s || (b->obj && obj)) continue;
         if (!obj && !b->obj && !strcmp(b->t, t)) continue;
-        int g = (b->obj || obj) ? 1 : 0;
-        int ox = (x - g < b->x + b->w) && (b->x - g < x + w), oy = (y - g < b->y + b->h) && (b->y - g < y + h);
+        int gx = (b->obj || obj) ? 3 : 0, gy = (b->obj || obj) ? 1 : 0;
+        int ox = (x - gx < b->x + b->w) && (b->x - gx < x + w), oy = (y - gy < b->y + b->h) && (b->y - gy < y + h);
         if (ox && oy && !(b->x == x && b->y == y && !obj && !b->obj)) ov_log(b, t, x, y);
     }
     if (s_ntb < 768) {

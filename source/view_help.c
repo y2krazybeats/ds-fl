@@ -404,7 +404,7 @@ static const char *const k_more[HELP_PAGES][10] = {
             "? in the dock: help for the screen you're on" },
     [HP_RACK] = { "R+tap a step: roll (2, 3, 4 hits in one step)", "Hold L: velocity bars, drag them.  L+tap light: solo",
             "Drag along a row: paint steps.  Swipe up/down: scroll", "Y: hear the channel.  L+Y: clear it in this pattern",
-            "Title: pattern, - + steps, SWING knob (drag), lock", "Hold a channel: plugin, render, chop, swing on / off,",
+            "Title: pattern, - + steps, swing % (drag), lock", "Hold a channel: plugin, render, chop, swing on / off,",
             "   clear, delete.  Orange knob: volume (drag)", "Mixer # box: tap it, then the D-pad picks the insert",
             "Up / Down: select a channel" },
     [HP_PIANO] = { "A: next tool (Draw, Slide, Sel, Del)", "Slide or R+tap: the note glides into the next one",

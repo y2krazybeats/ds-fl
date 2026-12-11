@@ -195,7 +195,7 @@ Cancel button, and DS-FL checks the card has room before it starts. Automation i
 ## Everything else
 
 - Channel rack: up to 16 channels, 16 to 64 steps, rolls, a velocity graph, mute and solo, and a swing
-  knob (0 to 75%). Hold a channel > Ignore swing keeps that one straight.
+  box in the title bar (drag it, 0 to 75%). Hold a channel > Ignore swing keeps that one straight.
 - Piano roll: draw, move, resize and select notes. Slide notes for 808 glides. Copy and paste bars.
 - Playlist: pattern clips and audio clips, a loop region, play from any bar, and track mute. Tap a
   clip to pick it up and tap anywhere to paste it, cut pieces included.

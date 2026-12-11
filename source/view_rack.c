@@ -215,9 +215,10 @@ void rack_draw(App *a, Surf *s)
     gfx_hline(s, 150, 8, 6, C_TEXT);
     gfx_vline(s, 153, 5, 6, C_TEXT);
     {
-        gfx_knob(s, 168, 7, 5, p->swing, 0, DSFL_SWING_MAX, 0, 0);
+        int on = a->drag == D_SWING;
+        ui_button(s, 163, 1, 30, 13, NULL, on);
         sprintf(b, "%d%%", p->swing);
-        gfx_text(s, F_SMALL, 178, 2, b, a->drag == D_SWING ? HEXC(0xFFC27A) : p->swing ? C_ACCENT : C_TEXT_DIM);
+        gfx_text_c(s, F_SMALL, 163, 30, 2, b, on ? HEXC(0xFFC27A) : p->swing ? C_ACCENT : C_TEXT_DIM);
     }
     {
         Col lc = a->followLock ? HEXC(0xFFB04A) : C_TEXT_DIM;

@@ -19,7 +19,7 @@ New:
 - Chop view: hold a sampler channel > Chop sample... (or the Chop button in the sampler). Slice into 4, 8
   or 16 parts or on the hits, then add, move or delete lines; they snap to zero crossings and every slice
   gets a short fade. Send the slices to the piano roll (C5 and up) or out to their own channels.
-- Swing knob in the channel rack title bar, 0 to 75%. Any channel can ignore it (hold the channel >
+- Swing in the channel rack title bar (drag the % box), 0 to 75%. Any channel can ignore it (hold the channel >
   Ignore swing) so hi-hat rolls stay tight.
 - 3DS / 2DS: a forwarder CIA (DS-FL on the HOME Menu) and a Universal-Updater store, each with a QR code
   on the GitHub page (scan the store in Universal-Updater, or the CIA in FBI).

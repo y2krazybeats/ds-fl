@@ -215,9 +215,9 @@ void ui_knob(Surf *s, int cx, int cy, int r, const char *label, const char *valu
 
 void ui_knob_cell(Surf *s, int cx, int cy, const char *label, const char *value, int val, int min, int max, int bipolar, int focus)
 {
-    gfx_knob(s, cx - 16, cy, 6, val, min, max, bipolar, 0);
-    if (label) gfx_text_fit(s, F_SMALL, cx - 5, cy - 11, 28, label, focus ? C_ACCENT : C_TEXT_DIM);
-    if (value) gfx_text_fit(s, F_SMALL, cx - 5, cy, 28, value, focus ? HEXC(0xFFC27A) : C_TEXT);
+    gfx_knob(s, cx - 17, cy, 5, val, min, max, bipolar, 0);
+    if (label) gfx_text_fit(s, F_SMALL, cx - 6, cy - 11, 28, label, focus ? C_ACCENT : C_TEXT_DIM);
+    if (value) gfx_text_fit(s, F_SMALL, cx - 6, cy, 28, value, focus ? HEXC(0xFFC27A) : C_TEXT);
 }
 
 int ui_col_cx(int cols, int i) { return COL_X + (COL_W * (2 * i + 1) + cols) / (2 * cols); }
