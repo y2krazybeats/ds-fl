@@ -203,9 +203,14 @@ void audio_cpu_split(int *voices, int *fx, int *master)
     lastTick = now;
     if (el) {
         uint32_t den = el * 16;
-        sv = (sv + (int)(pv * 100 / den)) / 2;
-        sf = (sf + (int)(pf * 100 / den)) / 2;
-        sm = (sm + (int)(pm * 100 / den)) / 2;
+        uint64_t rv = (uint64_t)pv * 100 / den, rf = (uint64_t)pf * 100 / den, rm = (uint64_t)pm * 100 / den;
+        /* The timer wraps after ~2 s. A longer gap between calls gives a short window with a lot of
+           work in it, so skip that reading instead of showing thousands of percent. */
+        if (rv + rf + rm <= 100) {
+            sv = (sv + (int)rv) / 2;
+            sf = (sf + (int)rf) / 2;
+            sm = (sm + (int)rm) / 2;
+        }
     }
     *voices = sv;
     *fx = sf;

@@ -65,6 +65,7 @@ Fixed:
 - Songs now remember their sounds relative to the `dsfl` folder, so a song made on one SD card plays on
   another (or on a flashcart). Songs saved with the old full paths find their sounds in the new place too.
 - When playlist clips overlap, each clip's name stops where the next clip starts instead of printing over it.
+- Settings could show silly CPU numbers ("notes 10214%") for a moment when you opened it. Fixed.
 - Swapping the screens (tweak mode) no longer flashes a moment of old playlist under the transport bar.
 - Exporting an untitled song names the folder "Beat 1" (like Save does) instead of "My beat".
 - Deleting the Syrum channel removes its automation lanes.
