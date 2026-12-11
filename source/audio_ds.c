@@ -920,11 +920,17 @@ void audio_load_kit_and_channels(char *msg, int msgLen)
         if (ch < s_proj->numChannels) {
             if (!audio_setup_channel(ch, err, sizeof(err)) && !msg[0]) snprintf(msg, msgLen, "%s: %s", s_proj->ch[ch].name, err);
         } else {
-            memset(&s_slot[ch], 0, sizeof(Slot));
             app_lock();
             mixer_set_sample(&s_mix, ch, NULL, 0, 0);
             mixer_set_zones(&s_mix, ch, NULL, 0);
             app_unlock();
+            if (s_drawN[ch]) draw_free(ch);
+            Slot *s = &s_slot[ch];
+            if (s->owned && s->data) {
+                free(s->data);
+                s_used -= s->bytes;
+            }
+            memset(s, 0, sizeof(*s));
         }
     }
 }

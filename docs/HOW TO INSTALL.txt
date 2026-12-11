@@ -33,6 +33,8 @@ Install
     to the card, then install bootstrap.cia (github.com/YANBForwarder/YANBF)
     and 3DS/DS-FL.cia from this zip with FBI.
   - Keep DS-FL.nds in the dsfl folder: the HOME Menu icon starts it from there.
+  - QR codes for both (Universal-Updater store, and FBI > Remote Install >
+    Scan QR Code for DS-FL.cia) are in the 3DS / 2DS part of the GitHub page.
 
 Drum kits
   - Three Y2KRAZY kits are in dsfl/kits. In DS-FL open the browser,

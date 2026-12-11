@@ -110,7 +110,10 @@ static u32 fuzz_input(void)
         s_fzLeft = 1 + fz_rand() % 10;
         s_fzHeld = 0;
         s_fzDX = s_fzDY = 0;
-        if (r < 8) s_fzLeft = 2 + fz_rand() % 20;
+        if (r < 2) {
+            s_fzHeld = KEY_LID;
+            s_fzLeft = 1;
+        } else if (r < 8) s_fzLeft = 2 + fz_rand() % 20;
         else if (r < 55) {
             s_fzHeld = KEY_TOUCH;
             s_fzX = fz_rand() % 256;

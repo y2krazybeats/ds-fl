@@ -42,10 +42,18 @@ the guide at [3ds.hacks.guide](https://3ds.hacks.guide/) and then install TWiLig
 
 The easy way, with Universal-Updater:
 
-1. In Universal-Updater, open the store list and add this store:
-   `https://raw.githubusercontent.com/y2krazybeats/ds-fl/main/ds-fl.unistore`
+1. In Universal-Updater, open the store list and add the DS-FL store. Scan the left QR code with its QR
+   button, or type `https://raw.githubusercontent.com/y2krazybeats/ds-fl/main/ds-fl.unistore`.
 2. Open DS-FL and pick "Install everything (first time)". Later, "Update DS-FL only" is all you need.
 3. DS-FL shows up on the HOME Menu.
+
+| Universal-Updater store (installs everything) | FBI (the HOME Menu icon only) |
+|---|---|
+| ![DS-FL store QR](docs/3ds-qr-store.png) | ![DS-FL.cia QR](docs/3ds-qr-fbi.png) |
+
+**With FBI:** Remote Install > Scan QR Code, then scan the right QR code. It always grabs the newest
+`DS-FL.cia`. That's just the HOME Menu icon, so do steps 1 and 2 of "By hand" below first, or the icon
+has nothing to start.
 
 By hand:
 

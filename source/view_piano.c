@@ -49,6 +49,17 @@ const char *snap_name(int t)
     }
 }
 
+#define MAX_LABELS 48
+static int16_t s_labX[MAX_LABELS], s_labY[MAX_LABELS], s_labW[MAX_LABELS];
+static int s_labN;
+
+static int label_free(int x, int y, int w)
+{
+    for (int i = 0; i < s_labN; i++)
+        if (x < s_labX[i] + s_labW[i] + 2 && s_labX[i] < x + w + 2 && y - s_labY[i] < KROW + 2 && s_labY[i] - y < KROW + 2) return 0;
+    return s_labN < MAX_LABELS;
+}
+
 static void draw_note(Surf *s, int x, int y, int w, const Note *n, int sel, int ghost)
 {
     char b[8];
@@ -64,7 +75,14 @@ static void draw_note(Surf *s, int x, int y, int w, const Note *n, int sel, int 
     if (n->flags & NOTE_SLIDE) {
         for (int i = 0; i < 5 && i < w - 2; i++) gfx_vline(s, x + 1 + i, y + KROW - 1 - i, i + 1, d);
     } else if (w >= 18) {
-        gfx_text(s, F_SMALL, x + 2, y - 2, key_name(n->key, b), C_TEXT_DARK);
+        key_name(n->key, b);
+        int tw = gfx_text_w(F_SMALL, b);
+        if (tw + 4 <= w && label_free(x, y, tw)) {
+            s_labX[s_labN] = (int16_t)x;
+            s_labY[s_labN] = (int16_t)y;
+            s_labW[s_labN++] = (int16_t)tw;
+            gfx_text(s, F_SMALL, x + 2, y - 2, b, C_TEXT_DARK);
+        }
     }
     if (w >= 8) {
         gfx_vline(s, x + w - 3, y + 2, KROW - 3, d);
@@ -282,6 +300,7 @@ void piano_draw(App *a, Surf *s)
     }
 
     int t0 = a->prPage * DSFL_TICKS_PER_BAR, t1 = t0 + DSFL_TICKS_PER_BAR;
+    s_labN = 0;
     for (int pass = 0; pass < 2; pass++)
         for (int i = 0; i < p->noteCount; i++) {
             const Note *n = &p->notes[i];

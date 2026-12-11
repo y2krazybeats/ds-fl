@@ -299,8 +299,8 @@ void act_channel_menu(App *a, int ch, int cmd)
         if (a->rackScroll > 0 && a->rackScroll + 8 > p->numChannels) a->rackScroll = p->numChannels > 8 ? p->numChannels - 8 : 0;
         a->prSel = a->plSel = -1;
         a->plLane = a->plPt = -1;
-        a->plLane = a->plPt = -1;
         a->plBrushAudio = -1;
+        a->plBrushCut.used = 0;
         a->plugOpen = 0;
         a->tweak = 0;
         app_status(a, "Channel deleted  (L+B = undo)");
@@ -366,6 +366,7 @@ void act_set_pattern(App *a, int pat)
     a->prSel = -1;
     a->plBrush = pat;
     a->plBrushAudio = -1;
+    a->plBrushCut.used = 0;
     app_status(a, a->proj.pat[pat].name);
     ui_mark_all(a);
 }
@@ -388,9 +389,16 @@ int act_load_sample(App *a, int ch, const char *path)
         snprintf(a->proj.ch[ch].samplePath, DSFL_PATH_MAX, "%s", path);
         const char *bn = strrchr(path, '/');
         bn = bn ? bn + 1 : path;
+        const char *st = bn;
+        while (*st >= '0' && *st <= '9') st++;
+        if (st > bn && (*st == ' ' || *st == '_' || *st == '-')) {
+            while (*st == ' ' || *st == '_' || *st == '-') st++;
+            if (*st && *st != '.') bn = st;
+        }
         char nm[DSFL_NAME_MAX];
         int i = 0;
-        for (; bn[i] && bn[i] != '.' && i < DSFL_NAME_MAX - 1; i++) nm[i] = bn[i];
+        for (; bn[i] && bn[i] != '.' && i < DSFL_NAME_MAX - 1; i++) nm[i] = bn[i] == '_' ? ' ' : bn[i];
+        while (i > 0 && nm[i - 1] == ' ') i--;
         nm[i] = 0;
         if (i) memcpy(a->proj.ch[ch].name, nm, sizeof(nm));
         ui_mark_all(a);
@@ -595,6 +603,7 @@ void act_project_changed(App *a, const char *ok)
     a->plLane = a->plPt = -1;
     pr_clear_marks(a);
     a->plBrushAudio = -1;
+    a->plBrushCut.used = 0;
     app_status(a, msg[0] ? msg : ok);
     ui_mark_all(a);
 }
@@ -961,6 +970,7 @@ int main(int argc, char **argv)
     history_init(isDSiMode() ? 16 : 4);
 
     a->plBrushAudio = -1;
+    a->plBrushCut.used = 0;
     a->twParam = -1;
 
     ui_init();
@@ -1020,7 +1030,7 @@ int main(int argc, char **argv)
         frame++;
 
         scanKeys();
-        if (keysHeld() & KEY_LID) {
+        if ((keysHeld() & KEY_LID) && !a->webOpen) {
             lid_sleep(a);
             memset(&in, 0, sizeof(in));
             continue;

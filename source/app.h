@@ -118,6 +118,7 @@ typedef struct {
     int brKitsSet;
     int followLock;
     int brKitN;
+    int brKitDemo;
     int fileTpl, tplSel, tplScroll;
     int setSkin, setVis;
     int lookRole;

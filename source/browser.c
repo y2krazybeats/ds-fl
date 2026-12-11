@@ -297,11 +297,17 @@ int kit_read(const char *dir, int autoScan, KitSound *out, int max)
     if (!top && c && !strcmp(strrchr(dir, '/') ? strrchr(dir, '/') + 1 : dir, "kits")) c = 0;
     qsort(rel, (size_t)c, sizeof(KitPath), rel_cmp);
 
-    uint8_t used[CAND] = { 0 };
+    const char *base = strrchr(dir, '/');
+    int dirKind = kit_kind(base ? base + 1 : dir);
+    uint8_t used[CAND] = { 0 }, kind[CAND];
+    for (int i = 0; i < c; i++) {
+        kind[i] = (uint8_t)kit_kind(rel[i]);
+        if (kind[i] == K_OTHER) kind[i] = (uint8_t)dirKind;
+    }
     n = 0;
     for (int k = 0; k < K_OTHER && n < max; k++)
         for (int i = 0; i < c; i++)
-            if (!used[i] && kit_kind(rel[i]) == k) {
+            if (!used[i] && kind[i] == k) {
                 snprintf(out[n].file, KIT_FILE, "%s", rel[i]);
                 snprintf(out[n].name, DSFL_NAME_MAX, "%s", k_kitNames[k]);
                 used[i] = 1;
@@ -312,12 +318,12 @@ int kit_read(const char *dir, int autoScan, KitSound *out, int max)
     int count[K_OTHER] = { 0 };
     for (int i = 0; i < c && n < max; i++) {
         if (used[i]) continue;
-        int k = kit_kind(rel[i]);
+        int k = kind[i];
         snprintf(out[n].file, KIT_FILE, "%s", rel[i]);
         if (k == K_OTHER) clean_name(rel[i], out[n].name);
         else snprintf(out[n].name, DSFL_NAME_MAX, "%s %d", k_short[k], 2 + count[k]++ % 8);
         n++;
     }
     free(rel);
-    return n;
+    return n >= 2 ? n : 0;
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Turn a simulator scene capture into vertical videos: clean, stylus-dot and silent."""
+import os
 import subprocess
 import sys
 
@@ -56,9 +57,12 @@ def main():
         p.stdin.close()
         p.wait()
 
-    encode(f"{outdir}/{name}.mp4", False, True)
-    encode(f"{outdir}/{name} (stylus).mp4", True, True)
-    encode(f"{outdir}/{name} (silent).mp4", False, False)
+    if os.environ.get("STYLUS_ONLY"):
+        encode(f"{outdir}/{name}.mp4", True, True)
+    else:
+        encode(f"{outdir}/{name}.mp4", False, True)
+        encode(f"{outdir}/{name} (stylus).mp4", True, True)
+        encode(f"{outdir}/{name} (silent).mp4", False, False)
     print(name, n, "frames", f"{n / FPS:.1f}s")
 
 

@@ -21,7 +21,8 @@ New:
   gets a short fade. Send the slices to the piano roll (C5 and up) or out to their own channels.
 - Swing knob in the channel rack title bar, 0 to 75%. Any channel can ignore it (hold the channel >
   Ignore swing) so hi-hat rolls stay tight.
-- 3DS / 2DS: a forwarder CIA (DS-FL on the HOME Menu) and a Universal-Updater store.
+- 3DS / 2DS: a forwarder CIA (DS-FL on the HOME Menu) and a Universal-Updater store, each with a QR code
+  on the GitHub page (scan the store in Universal-Updater, or the CIA in FBI).
 - Syrum gets a plugin window with four macro knobs (cutoff, resonance, wavetable position, reverb).
   "Open Syrum" in it takes you to the full editor.
 - File > New... has an Empty project (just the kit, nothing programmed).
@@ -38,7 +39,8 @@ Changed:
 - Settings > Speakers > Loud turns the live sound up 6 dB with a soft limiter, for 2DS / 3DS speakers.
   Exports stay at their normal level.
 - Kits don't need a `kit.txt` any more. Drop a kit folder into `dsfl/kits/` as it came, subfolders and
-  all, and "Load kit into rack" picks the kick, clap, hat, snare, perc, 808 and open hat by name.
+  all, and "Load kit into rack" picks the kick, clap, hat, snare, perc, 808 and open hat by their file or
+  folder names. "Demo loop" only shows up when the kit has a `demo.wav`.
   A `kit.txt` still works if you want to pick the sounds yourself.
 
 Fixed:
@@ -52,6 +54,13 @@ Fixed:
   not the whole pattern.
 - The scrollbar on the right of the piano roll can be dragged, or tapped to jump up and down the keys
   (thanks Peter0x44).
+- Opening a song with fewer channels than the one before didn't free the extra channels' samples, so sample
+  RAM slowly filled up. Fixed.
+- Loading `02 808.wav` names the channel "808" instead of "02 808".
+- In the piano roll, note names on tightly packed notes no longer print over each other, and a clip you drag
+  on the playlist no longer shows its name on top of other clips' names.
+- The sampler shows "-" for the loop BPM when it can't tell, instead of 0.
+- Closing the lid while the Wi-Fi page is open keeps the transfer going instead of pausing.
 - The README has a section for the white screen some DSi owners get at start, and a table of where
   DS-FL runs.
 

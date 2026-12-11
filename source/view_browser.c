@@ -18,6 +18,11 @@ static void kit_scan(App *a)
 {
     static KitSound ks[KIT_MAX];
     a->brKitN = kit_read(a->br.dir, a->brKits, ks, KIT_MAX);
+    char p[DSFL_PATH_MAX + 16];
+    snprintf(p, sizeof(p), "%s/demo.wav", a->br.dir);
+    FILE *f = a->brKitN ? fopen(p, "rb") : NULL;
+    a->brKitDemo = f != NULL;
+    if (f) fclose(f);
 }
 
 void browser_enter(App *a)
@@ -93,9 +98,11 @@ void browser_draw(App *a, Surf *s)
     ui_scrollbar(s, GW - 4, LIST_Y, 4, VIS * ROW, a->brScroll, VIS, b->count);
     if (a->brKitN) {
         gfx_fill(s, 0, KIT_Y, GW, ROW + 2, HEXC(0x252C30));
-        ui_button(s, 4, KIT_Y + 1, 70, 13, "Demo loop", 0);
         snprintf(t, sizeof(t), "Load kit into rack (%d)", a->brKitN < 8 ? a->brKitN : 8);
-        ui_button(s, 78, KIT_Y + 1, 174, 13, t, 1);
+        if (a->brKitDemo) {
+            ui_button(s, 4, KIT_Y + 1, 70, 13, "Demo loop", 0);
+            ui_button(s, 78, KIT_Y + 1, 174, 13, t, 1);
+        } else ui_button(s, 4, KIT_Y + 1, 248, 13, t, 1);
     }
 }
 
@@ -208,7 +215,7 @@ void browser_touch(App *a, Input *in)
         }
         if (a->brKitN && in->ty >= KIT_Y && in->ty < KIT_Y + ROW + 2) {
             char p[DSFL_PATH_MAX + 16], err[48];
-            if (in->tx < 76) {
+            if (a->brKitDemo && in->tx < 76) {
                 snprintf(p, sizeof(p), "%s/demo.wav", b->dir);
                 if (audio_preview_file(p, err, sizeof(err))) {
                     snprintf(a->brPreview, sizeof(a->brPreview), "%s", p);

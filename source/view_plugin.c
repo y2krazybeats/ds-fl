@@ -309,9 +309,10 @@ void plugin_draw(App *a, Surf *s)
             gfx_tri(s, 173, BAR_Y + 113, 4, 7, 1, C_TEXT);
             gfx_round(s, 186, BAR_Y + 109, 48, 15, C_BORDER);
             gfx_fill(s, 187, BAR_Y + 110, 46, 13, C_LCD_BG);
-            snprintf(t, sizeof(t), "%d",
-                    c->srcBpm ? c->srcBpm
-                              : engine_guess_bpm(audio_label(a->sel), rate ? (uint32_t)((uint64_t)fr * 1000 / rate) : 0, a->proj.bpm));
+            int bpm = c->srcBpm ? c->srcBpm
+                                : engine_guess_bpm(audio_label(a->sel), rate ? (uint32_t)((uint64_t)fr * 1000 / rate) : 0, a->proj.bpm);
+            if (bpm > 0) snprintf(t, sizeof(t), "%d", bpm);
+            else snprintf(t, sizeof(t), "-");
             gfx_text_c(s, F_BODY, 187, 46, BAR_Y + 110, t, sync ? C_ACCENT : C_TEXT_DIM);
             ui_button(s, 236, BAR_Y + 109, 16, 16, NULL, 0);
             gfx_tri(s, 242, BAR_Y + 113, 4, 7, 0, C_TEXT);

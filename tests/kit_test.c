@@ -64,6 +64,18 @@ int main(void)
     check(kit_read(kits, 1, k, KIT_MAX) == 0, "the kits folder itself isn't treated as one kit");
     check(kit_read(kit, 1, k, 3) == 3, "the count is capped");
 
+    char only808[200];
+    snprintf(only808, sizeof(only808), "%s/808s", kit);
+    mkdir(only808, 0777);
+    touch(only808, "DSL Drop.wav");
+    touch(only808, "Overload.wav");
+    n = kit_read(only808, 1, k, KIT_MAX);
+    check(n == 2 && !strcmp(k[0].name, "808") && !strcmp(k[1].name, "808 2"), "a folder named 808s names its sounds 808, 808 2");
+    snprintf(only808, sizeof(only808), "%s/FX", kit);
+    mkdir(only808, 0777);
+    touch(only808, "riser.wav");
+    check(kit_read(only808, 1, k, KIT_MAX) == 0, "a folder with one sound isn't offered as a kit");
+
     char p[256];
     snprintf(p, sizeof(p), "%s/kit.txt", kit);
     FILE *f = fopen(p, "w");

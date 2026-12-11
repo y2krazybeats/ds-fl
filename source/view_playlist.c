@@ -48,7 +48,7 @@ static int audio_bars(App *a, int ch)
 static const Clip *brush_cut(App *a)
 {
     const Clip *c = &a->plBrushCut;
-    if (!c->used) return NULL;
+    if (!c->used || ((c->flags & CLIP_AUDIO) && c->pat >= a->proj.numChannels)) return NULL;
     int same = (c->flags & CLIP_AUDIO) ? a->plBrushAudio == c->pat : (a->plBrushAudio < 0 && a->plBrush == c->pat);
     return same ? c : NULL;
 }
@@ -403,7 +403,7 @@ void pl_draw(App *a, Surf *s)
         int cx0 = gx < HDR_W ? HDR_W : gx, cx1 = gx + w > GW ? GW : gx + w;
         if (cx1 > cx0) {
             Col pc = (c->flags & CLIP_AUDIO) ? C_AUDIO : PAT_COL(p->pat[c->pat].color);
-            gfx_blend(s, cx0, gy, cx1 - cx0, TRK_H - 2, pc, 9);
+            gfx_fill(s, cx0, gy, cx1 - cx0, TRK_H - 2, gfx_mix(C_PL_BG, pc, 9));
             gfx_fill(s, cx0, gy, cx1 - cx0, 5, pc);
             gfx_rect(s, cx0, gy, cx1 - cx0, TRK_H - 2, gfx_mix(pc, HEXC(0xFFFFFF), 6));
             char cn[16];
