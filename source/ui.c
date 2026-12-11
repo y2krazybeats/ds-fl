@@ -18,6 +18,10 @@ void ui_mark_all(App *a) { a->dirtyBot = a->dirtyTop = 1; }
 static int s_bn[2], s_b0[2][2], s_b1[2][2];
 void ui_rows(const Surf *s, int y0, int y1)
 {
+#ifdef DSFL_SIM
+    extern void sim_full_repaint(const Surf *);
+    if (y0 <= 0 && y1 >= GH) sim_full_repaint(s);
+#endif
     int k = s == &g_top;
     if (y1 <= y0) return;
     for (int i = 0; i < s_bn[k]; i++)

@@ -334,6 +334,7 @@ void sim_log_cut(const char *t, int w, int maxw)
 typedef struct {
     const void *s;
     int x, y, w, h, obj;
+    long f;
     char t[40];
 } TxtBox;
 static TxtBox s_tb[768];
@@ -352,6 +353,31 @@ void sim_text_clear(const void *s, int x, int y, int w, int h)
         int hit = b->s == s && ix > 0 && iy > 0 && ix * iy * 2 >= b->w * b->h;
         if (!hit) s_tb[j++] = *b;
     }
+    s_ntb = j;
+}
+typedef struct {
+    const void *s;
+    TxtBox b;
+    char t[40];
+    int x, y;
+} PendOv;
+static PendOv s_pend[64];
+static int s_pendN;
+static void ov_log(const TxtBox *b, const char *t, int x, int y);
+static void pend_flush(void)
+{
+    for (int i = 0; i < s_pendN; i++) ov_log(&s_pend[i].b, s_pend[i].t, s_pend[i].x, s_pend[i].y);
+    s_pendN = 0;
+}
+void sim_full_repaint(const void *s)
+{
+    int k = 0;
+    for (int i = 0; i < s_pendN; i++)
+        if (s_pend[i].s != s) s_pend[k++] = s_pend[i];
+    s_pendN = k;
+    int j = 0;
+    for (int i = 0; i < s_ntb; i++)
+        if (s_tb[i].s != s || s_tb[i].f == frame) s_tb[j++] = s_tb[i];
     s_ntb = j;
 }
 void sim_overlay(const void *s, int x, int y, int w, int h)
@@ -384,7 +410,16 @@ static void add_box(const void *s, int x, int y, int w, int h, const char *t, in
         if (!obj && !b->obj && !strcmp(b->t, t)) continue;
         int gx = (b->obj || obj) ? 3 : 0, gy = (b->obj || obj) ? 1 : 0;
         int ox = (x - gx < b->x + b->w) && (b->x - gx < x + w), oy = (y - gy < b->y + b->h) && (b->y - gy < y + h);
-        if (ox && oy && !(b->x == x && b->y == y && !obj && !b->obj)) ov_log(b, t, x, y);
+        if (ox && oy && !(b->x == x && b->y == y && !obj && !b->obj)) {
+            if (b->f != frame && s_pendN < 64) {
+                PendOv *q = &s_pend[s_pendN++];
+                q->s = s;
+                q->b = *b;
+                snprintf(q->t, sizeof(q->t), "%s", t);
+                q->x = x;
+                q->y = y;
+            } else ov_log(b, t, x, y);
+        }
     }
     if (s_ntb < 768) {
         TxtBox *b = &s_tb[s_ntb++];
@@ -394,6 +429,7 @@ static void add_box(const void *s, int x, int y, int w, int h, const char *t, in
         b->w = w;
         b->h = h;
         b->obj = obj;
+        b->f = frame;
         snprintf(b->t, sizeof(b->t), "%s", t);
     }
 }
@@ -499,6 +535,7 @@ void swiWaitForVBlank(void)
 {
     audio_irq(16.715);
     mic_feed();
+    pend_flush();
     frame++;
     for (int i = 0; i < nCmds; i++)
         if (cmds[i].frame == frame) {
