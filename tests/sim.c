@@ -908,7 +908,7 @@ int main(void)
     shot(O + 3610, "s00_rack");
     tap(O + 3614, 0, 80, 155);
     shot(O + 3620, "s01_add_menu");
-    tap(O + 3628, 0, 100, 150);
+    tap(O + 3628, 0, 100, 166);
     shot(O + 3640, "s02_syrum_osc_a");
     {
         static const char *pg[5] = { "s03_syrum_osc_b", "s04_syrum_filter", "s05_syrum_mod", "s06_syrum_fx", "s07_syrum_global" };
@@ -947,7 +947,7 @@ int main(void)
     press(O + 4114, KEY_START);
     tap(O + 4120, 0, 80, 154);
     shot(O + 4126, "s17_add_menu_again");
-    tap(O + 4130, 0, 100, 150);
+    tap(O + 4130, 0, 100, 166);
     shot(O + 4150, "s18_second_syrum");
     press(O + 4160, KEY_Y);
     for (long f = O + 4166; f <= O + 4196; f++) ev(f, KEY_TOUCH, 75, 123);
