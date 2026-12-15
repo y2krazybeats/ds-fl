@@ -21,6 +21,8 @@ jobs:
         run: clang-format --dry-run -Werror source/*.c source/*.h source/syrum/*.c source/syrum/*.h tests/*.c tools/sounds/*.c
       - name: Generated files are up to date
         run: python3 tools/gen_web_page.py && git diff --exit-code source/web_page_data.h
+      - name: Version matches the changelog
+        run: test "$(sed -n 's/^#define DSFL_VERSION "\(.*\)"/\1/p' source/version.h)" = "$(grep -m1 -oP '^## \K[0-9][0-9.]*' CHANGELOG.md)"
       - name: General MIDI bank
         run: |
           gcc -O2 -Isource tools/sounds/adpcm_enc.c -o /tmp/adpcm_enc

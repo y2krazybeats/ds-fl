@@ -1,6 +1,7 @@
 NAME          := DS-FL
 GAME_TITLE    := DS-FL
-GAME_SUBTITLE := Pocket beat lab
+VERSION       := $(shell sed -n 's/^\#define DSFL_VERSION "\(.*\)"/\1/p' source/version.h)
+GAME_SUBTITLE := Pocket beat lab v$(VERSION)
 GAME_AUTHOR   := y2krazy
 GAME_ICON     := icon.bmp
 

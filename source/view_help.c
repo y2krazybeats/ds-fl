@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "version.h"
 #include "views.h"
 #include "skin.h"
 #include "ui.h"
@@ -364,7 +365,7 @@ static void pg_about(App *a, Surf *s)
     gfx_text_fit(s, F_SMALL, 8, 83, 244, "endorsed by Image-Line.", C_TEXT);
     gfx_text_fit(s, F_SMALL, 8, 99, 244, "File > New...: the tutorial, or import a MIDI file", C_ACCENT);
     gfx_text_fit(s, F_SMALL, 8, 111, 244, "Themes: menu > Look", C_ACCENT);
-    gfx_text_fit(s, F_SMALL, 8, 125, 244, "Free software, GPL-3.0. Version 1.1.0", C_TEXT);
+    gfx_text_fit(s, F_SMALL, 8, 125, 244, "Free software, GPL-3.0. Version " DSFL_VERSION, C_TEXT);
 }
 
 static const char *const k_more[HELP_PAGES][10] = {
